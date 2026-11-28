@@ -599,10 +599,10 @@ ContentContext::ContentContext(
       pipelines_(new Pipelines()),
       tessellator_(std::make_shared<Tessellator>(
           context_->GetCapabilities()->Supports32BitPrimitiveIndices())),
-      render_target_cache_(render_target_allocator == nullptr
-                               ? MakeDenialRenderTargetCache(
-                                     context_->GetResourceAllocator())
-                               : std::move(render_target_allocator)),
+      render_target_cache_(
+          render_target_allocator == nullptr
+              ? MakeDenialRenderTargetCache(context_->GetResourceAllocator())
+              : std::move(render_target_allocator)),
       data_host_buffer_(HostBuffer::Create(
           context_->GetResourceAllocator(),
           context_->GetIdleWaiter(),
