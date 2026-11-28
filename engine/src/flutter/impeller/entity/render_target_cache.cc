@@ -96,10 +96,14 @@ void RenderTargetCache::End() {
     return now_us;
   };
 
+  std::vector<RenderTargetData*> idle;
   for (RenderTargetData& td : render_target_data_) {
     if (td.used_this_frame) {
       if (td.motion_retained_bytes > 0) {
         td.motion_last_used_us = now();
+      }
+      if (idle_retain_us_ > 0) {
+        td.last_used_us = now();
       }
       retain.push_back(td);
     } else if (td.keep_alive_frame_count > 0) {
@@ -109,6 +113,9 @@ void RenderTargetCache::End() {
                (IsGlassTargetRetentionByBudgetRequested() ||
                 now() - td.motion_last_used_us <= 2500000)) {
       motion_idle.push_back(&td);
+    } else if (idle_retain_us_ > 0 &&
+               now() - td.last_used_us <= idle_retain_us_) {
+      idle.push_back(&td);
     }
   }
   // A moving clipped layer revisits a small set of padded sizes. Keeping
@@ -130,7 +137,26 @@ void RenderTargetCache::End() {
       retain.push_back(*td);
     }
   }
+  // Denial idle retention: the most recently used first, within its own
+  // budget, so the targets of what was on screen a moment ago survive.
+  std::sort(idle.begin(), idle.end(), [](const auto* a, const auto* b) {
+    return a->last_used_us > b->last_used_us;
+  });
+  size_t idle_bytes = 0;
+  for (const auto* td : idle) {
+    const size_t bytes = AttachmentBytes(td->render_target);
+    if (bytes <= idle_retain_budget_ - idle_bytes) {
+      idle_bytes += bytes;
+      retain.push_back(*td);
+    }
+  }
   render_target_data_.swap(retain);
+}
+
+void RenderTargetCache::RetainIdleTargets(int64_t idle_us,
+                                          size_t budget_bytes) {
+  idle_retain_us_ = idle_us > 0 && budget_bytes > 0 ? idle_us : 0;
+  idle_retain_budget_ = idle_retain_us_ > 0 ? budget_bytes : 0;
 }
 
 void RenderTargetCache::AllowLargerTargetForNextRequest() {

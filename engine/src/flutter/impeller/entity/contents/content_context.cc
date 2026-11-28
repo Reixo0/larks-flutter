@@ -4,6 +4,7 @@
 
 #include "impeller/entity/contents/content_context.h"
 
+#include <cstdlib>
 #include <format>
 #include <memory>
 #include <utility>
@@ -33,6 +34,32 @@
 namespace impeller {
 
 namespace {
+
+// Denial: how long and how much of the offscreen targets that went unused
+// the cache keeps, so a shade or panel that comes back reuses them. The
+// defaults hold 3 s within 256 MB; DENIA_IDLE_TARGET_RETAIN_MS and
+// DENIA_IDLE_TARGET_BUDGET_MB change them, and 0 turns it off.
+int64_t DenialEnvironmentValue(const char* name, int64_t fallback) {
+  const char* value = std::getenv(name);
+  if (value == nullptr || value[0] == '\0') {
+    return fallback;
+  }
+  char* end = nullptr;
+  const long long parsed = std::strtoll(value, &end, 10);
+  return end != nullptr && *end == '\0' && parsed >= 0 ? parsed : fallback;
+}
+
+std::shared_ptr<RenderTargetAllocator> MakeDenialRenderTargetCache(
+    std::shared_ptr<Allocator> allocator) {
+  auto cache = std::make_shared<RenderTargetCache>(std::move(allocator));
+  const int64_t retain_ms =
+      DenialEnvironmentValue("DENIA_IDLE_TARGET_RETAIN_MS", 3000);
+  const int64_t budget_mb =
+      DenialEnvironmentValue("DENIA_IDLE_TARGET_BUDGET_MB", 256);
+  cache->RetainIdleTargets(retain_ms * 1000,
+                           static_cast<size_t>(budget_mb) * 1024u * 1024u);
+  return cache;
+}
 
 constexpr size_t kBackdropSnapshotCacheMaxEntries = 64u;
 constexpr size_t kBackdropSnapshotCacheMaxBytes = 64u * 1024u * 1024u;
@@ -573,7 +600,7 @@ ContentContext::ContentContext(
       tessellator_(std::make_shared<Tessellator>(
           context_->GetCapabilities()->Supports32BitPrimitiveIndices())),
       render_target_cache_(render_target_allocator == nullptr
-                               ? std::make_shared<RenderTargetCache>(
+                               ? MakeDenialRenderTargetCache(
                                      context_->GetResourceAllocator())
                                : std::move(render_target_allocator)),
       data_host_buffer_(HostBuffer::Create(

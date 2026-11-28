@@ -68,6 +68,13 @@ class RenderTargetCache : public RenderTargetAllocator {
   // visible for testing.
   size_t CachedTextureCount() const;
 
+  /// Denial: also keeps targets that went unused, for up to `idle_us` after
+  /// their last use and within `budget_bytes` in all, the most recently used
+  /// first. A surface that comes back soon, such as a shade pulled again,
+  /// then reuses its targets instead of allocating them in its first frame.
+  /// Zero turns it off (the default).
+  void RetainIdleTargets(int64_t idle_us, size_t budget_bytes);
+
  private:
   struct RenderTargetData {
     bool used_this_frame;
@@ -78,6 +85,8 @@ class RenderTargetCache : public RenderTargetAllocator {
     // per-frame cache still owns all other targets exactly as before.
     size_t motion_retained_bytes = 0;
     int64_t motion_last_used_us = 0;
+    // Denial idle retention: when this target was last used.
+    int64_t last_used_us = 0;
   };
 
   bool CacheEnabled() const;
@@ -93,6 +102,8 @@ class RenderTargetCache : public RenderTargetAllocator {
   uint32_t keep_alive_frame_count_;
   uint32_t cache_disabled_count_ = 0;
   bool allow_larger_next_request_ = false;
+  int64_t idle_retain_us_ = 0;
+  size_t idle_retain_budget_ = 0;
 
   RenderTargetCache(const RenderTargetCache&) = delete;
 
