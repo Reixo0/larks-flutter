@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "flutter/display_list/effects/dl_image_filter.h"
 #include "flutter/display_list/image/dl_image_skia.h"
 #include "flutter/fml/logging.h"
 #include "impeller/core/texture_descriptor.h"
@@ -57,6 +58,8 @@ void EmbedderExternalTextureGL::PrepareImage(PaintContext& context,
         );
     presentation_ = {};
     background_sample_ = {};
+    bottom_background_sample_ = {};
+    bottom_row_ = {};
     crop_only_presentation_ = false;
     presentation_.struct_size = sizeof(presentation_);
     if (last_image_ && presentation_callback_) {
@@ -71,7 +74,8 @@ void EmbedderExternalTextureGL::PrepareImage(PaintContext& context,
           !std::isfinite(presentation_.height) || presentation_.width <= 0 ||
           presentation_.height <= 0 || !finite_rect(presentation_.source) ||
           !finite_rect(presentation_.destination) ||
-          !finite_rect(presentation_.background)) {
+          !finite_rect(presentation_.background) ||
+          !finite_rect(presentation_.bottom_background)) {
         presentation_ = {};
       }
     }
@@ -92,6 +96,18 @@ void EmbedderExternalTextureGL::PrepareImage(PaintContext& context,
             sample_axis(visible_source->GetLeft(), visible_source->GetRight()),
             sample_axis(visible_source->GetTop(), visible_source->GetBottom()),
             1, 1);
+        const auto bottom_axis = [](DlScalar start, DlScalar end) {
+          return std::clamp(std::ceil(end) - 6, std::floor(start),
+                            std::ceil(end) - 1);
+        };
+        bottom_background_sample_ = DlRect::MakeXYWH(
+            background_sample_.GetLeft(),
+            bottom_axis(visible_source->GetTop(), visible_source->GetBottom()),
+            1, 1);
+        bottom_row_ = DlRect::MakeLTRB(std::floor(visible_source->GetLeft()),
+                                       bottom_background_sample_.GetTop(),
+                                       std::ceil(visible_source->GetRight()),
+                                       bottom_background_sample_.GetBottom());
       }
       // Without a backing strip, a source inside the image drawn into a
       // destination inside the canvas needs neither a clip nor a second draw:
@@ -105,6 +121,8 @@ void EmbedderExternalTextureGL::PrepareImage(PaintContext& context,
       crop_only_presentation_ =
           (presentation_.background[2] <= 0 ||
            presentation_.background[3] <= 0) &&
+          (presentation_.bottom_background[2] <= 0 ||
+           presentation_.bottom_background[3] <= 0) &&
           !source.IsEmpty() && !destination.IsEmpty() &&
           DlRect::Make(last_image_->GetBounds()).Contains(source) &&
           DlRect::MakeWH(presentation_.width, presentation_.height)
@@ -173,20 +191,45 @@ void EmbedderExternalTextureGL::Paint(PaintContext& context,
     }
     canvas->Save();
     canvas->ClipRect(bounds);
-    if (!background_sample_.IsEmpty()) {
-      // Strict sampling clamps this 1x1 source to its texel centre. Replacing
-      // the solid quad with a textured quad adds no draw, image allocation,
-      // saveLayer, readback, or extra frame scheduling. Preserve pixel alpha
-      // and the same inherited paint/opacity as the app content below it.
-      canvas->DrawImageRect(last_image_, background_sample_,
-                            project(presentation_.background),
-                            DlImageSampling::kNearestNeighbor, paint,
-                            DlSrcRectConstraint::kStrict);
-    } else {
-      DlPaint background = paint ? *paint : DlPaint();
-      background.setColor(DlColor(presentation_.background_argb)
-                              .modulateOpacity(background.getOpacity()));
-      canvas->DrawRect(project(presentation_.background), background);
+    const auto fill = [&](const double* rect, const DlRect& sample) {
+      if (rect[2] <= 0 || rect[3] <= 0) {
+        return;
+      }
+      if (!sample.IsEmpty()) {
+        // Strict sampling clamps this 1x1 source to its texel centre.
+        // Replacing the solid quad with a textured quad adds no image
+        // allocation, saveLayer, readback, or extra frame scheduling.
+        // Preserve pixel alpha and the same inherited paint/opacity as the
+        // app content below it.
+        canvas->DrawImageRect(last_image_, sample, project(rect),
+                              DlImageSampling::kNearestNeighbor, paint,
+                              DlSrcRectConstraint::kStrict);
+      } else {
+        DlPaint background = paint ? *paint : DlPaint();
+        background.setColor(DlColor(presentation_.background_argb)
+                                .modulateOpacity(background.getOpacity()));
+        canvas->DrawRect(project(rect), background);
+      }
+    };
+    fill(presentation_.background, background_sample_);
+    fill(presentation_.bottom_background, bottom_background_sample_);
+    if (!bottom_row_.IsEmpty() && presentation_.bottom_background[2] > 0 &&
+        presentation_.bottom_background[3] > 0) {
+      // Stretch the content's bottom row down through the bottom strip, under
+      // the content's own columns, so the app looks as if it reached the
+      // screen's edge. The texel above fills any part outside those columns.
+      const double row[4] = {
+          presentation_.destination[0], presentation_.bottom_background[1],
+          presentation_.destination[2], presentation_.bottom_background[3]};
+      // A sideways blur turns fine detail on that row (text, dithered or
+      // animated gradients) into a smooth colour instead of vertical lines.
+      DlPaint smooth = paint ? *paint : DlPaint();
+      const DlRect projected = project(row);
+      smooth.setImageFilter(DlImageFilter::MakeBlur(
+          std::max<DlScalar>(projected.GetWidth() / 24, 4), 0,
+          DlTileMode::kClamp));
+      canvas->DrawImageRect(last_image_, bottom_row_, projected, sampling,
+                            &smooth, DlSrcRectConstraint::kStrict);
     }
     if (!source.IsEmpty()) {
       canvas->DrawImageRect(last_image_, source,

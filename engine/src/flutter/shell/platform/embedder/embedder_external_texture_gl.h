@@ -62,6 +62,9 @@ class EmbedderExternalTextureGL : public flutter::Texture {
   ExternalTexturePresentationCallback presentation_callback_;
   DenialFlutterExternalTexturePresentation presentation_ = {};
   DlRect background_sample_;
+  DlRect bottom_background_sample_;
+  // The row the bottom strip stretches down, across the visible source.
+  DlRect bottom_row_;
   // A presentation that only crops the image is still one image draw.
   bool crop_only_presentation_ = false;
   void PrepareImage(PaintContext& context, const DlRect& bounds);

@@ -3756,6 +3756,10 @@ FlutterEngineResult DenialFlutterEngineSetExternalTextureGlStateCallback(
 // The background extends the texel at offset (5, 5) inside the visible source,
 // clamped for small sources, using its RGBA and the content's inherited paint.
 // This samples the same imported image as the content without CPU readback.
+// bottom_background, when not empty, takes the visible source's row 5 above
+// its bottom edge, stretched down under the destination's columns (the texel
+// at the top sample's x on that row fills the rest), so a strip below the
+// content continues the content's bottom.
 typedef struct {
   size_t struct_size;
   double width;
@@ -3765,6 +3769,7 @@ typedef struct {
   double background[4];
   // Fallback only when the source has no intersection with the imported image.
   uint32_t background_argb;
+  double bottom_background[4];
 } DenialFlutterExternalTexturePresentation;
 
 // Called once alongside each resolved external image, never for retained
