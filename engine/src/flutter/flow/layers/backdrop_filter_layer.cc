@@ -68,18 +68,18 @@ void BackdropFilterLayer::Diff(DiffContext* context, const Layer* old_layer) {
 }
 
 void BackdropFilterLayer::Preroll(PrerollContext* context) {
-  denial_cut_ = -1;
-  denial_end_cut_ = -1;
+  larks_cut_ = -1;
+  larks_end_cut_ = -1;
   if (filter_ && context->view_embedder &&
-      context->view_embedder->DenialLayeredComposition()) {
+      context->view_embedder->LarksLayeredComposition()) {
     // The filter reads the composed scene below it. Open the material as a
     // cut, record the children in their own slice, and close it after them.
     context->has_texture_layer = true;
     const DlRect bounds = context->state_stack.local_cull_rect();
     MutatorsStack mutators;
     context->state_stack.fill(&mutators);
-    DenialCutEntry entry;
-    entry.kind = DenialCutEntry::Kind::kMaterialBegin;
+    LarksCutEntry entry;
+    entry.kind = LarksCutEntry::Kind::kMaterialBegin;
     entry.filter = filter_;
     entry.bounds = bounds;
     entry.blend_mode = blend_mode_;
@@ -87,18 +87,18 @@ void BackdropFilterLayer::Preroll(PrerollContext* context) {
       entry.backdrop_cache = backdrop_cache_state_;
     }
     entry.backdrop_id = backdrop_id_;
-    denial_cut_ = context->view_embedder->DenialRegisterCut(
+    larks_cut_ = context->view_embedder->LarksRegisterCut(
         std::make_unique<EmbeddedViewParams>(context->state_stack.matrix(),
                                              bounds.GetSize(), mutators),
         std::move(entry));
     DlRect child_paint_bounds;
     PrerollChildren(context, &child_paint_bounds);
-    DenialCutEntry end;
-    end.kind = DenialCutEntry::Kind::kMaterialEnd;
-    end.begin_cut = denial_cut_;
+    LarksCutEntry end;
+    end.kind = LarksCutEntry::Kind::kMaterialEnd;
+    end.begin_cut = larks_cut_;
     MutatorsStack end_mutators;
     context->state_stack.fill(&end_mutators);
-    denial_end_cut_ = context->view_embedder->DenialRegisterCut(
+    larks_end_cut_ = context->view_embedder->LarksRegisterCut(
         std::make_unique<EmbeddedViewParams>(context->state_stack.matrix(),
                                              bounds.GetSize(), end_mutators),
         std::move(end));
@@ -122,13 +122,13 @@ void BackdropFilterLayer::Preroll(PrerollContext* context) {
 
 void BackdropFilterLayer::Paint(PaintContext& context) const {
   FML_DCHECK(needs_painting(context));
-  if (denial_cut_ >= 0 && context.view_embedder) {
+  if (larks_cut_ >= 0 && context.view_embedder) {
     DlCanvas* canvas =
-        context.view_embedder->CompositeEmbeddedView(denial_cut_);
+        context.view_embedder->CompositeEmbeddedView(larks_cut_);
     context.canvas = canvas;
     context.state_stack.set_delegate(canvas);
     PaintChildren(context);
-    canvas = context.view_embedder->CompositeEmbeddedView(denial_end_cut_);
+    canvas = context.view_embedder->CompositeEmbeddedView(larks_end_cut_);
     context.canvas = canvas;
     context.state_stack.set_delegate(canvas);
     return;

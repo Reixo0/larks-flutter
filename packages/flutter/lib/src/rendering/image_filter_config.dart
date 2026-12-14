@@ -90,7 +90,7 @@ abstract class ImageFilterConfig {
   /// lower GPU cost while preserving the requested blur radius. It defaults to
   /// 1.0 and must be between 0.0625 and 1.0, inclusive.
   ///
-  /// When `backdropAlphaThreshold` is non-null, Denial's native compositor
+  /// When `backdropAlphaThreshold` is non-null, Larks's native compositor
   /// applies a backdrop blur only where the final sampled child alpha is
   /// strictly greater than this value. It must be between 0.0 and 1.0.
   /// `backdropAlphaThresholdIsSingleSurface` is an optimization promise for a
@@ -127,7 +127,7 @@ abstract class ImageFilterConfig {
     bool backdropAlphaThresholdIsSingleSurface,
   }) = _BlurImageFilterConfig;
 
-  /// Creates Denial's native shape-aware glass material.
+  /// Creates Larks's native shape-aware glass material.
   ///
   /// The material combines a Gaussian-frosted input with sharp refracted
   /// samples, chromatic dispersion, accent tinting, and directional edge

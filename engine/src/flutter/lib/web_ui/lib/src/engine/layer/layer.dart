@@ -178,7 +178,7 @@ class OffsetEngineLayer extends TransformEngineLayer implements ui.OffsetEngineL
   }
 }
 
-/// Uses the fallback view size because Web has no Denial physical-output
+/// Uses the fallback view size because Web has no Larks physical-output
 /// raster traversal.
 class OutputRelativeTransformEngineLayer extends TransformEngineLayer
     implements ui.OutputRelativeTransformEngineLayer {

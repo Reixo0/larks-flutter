@@ -4365,7 +4365,7 @@ abstract class ImageFilter {
   /// 0.0625 and 1.0, inclusive. Other rendering backends may ignore it.
   ///
   /// When `backdropAlphaThreshold` is non-null and this filter is used by a
-  /// [BackdropFilter], Denial's native compositor applies the filtered
+  /// [BackdropFilter], Larks's native compositor applies the filtered
   /// backdrop only where the final sampled child alpha is strictly greater
   /// than the threshold. It must be between 0.0 and 1.0, inclusive.
   /// `backdropAlphaThresholdIsSingleSurface` is an optimization promise for a
@@ -4391,7 +4391,7 @@ abstract class ImageFilter {
     );
   }
 
-  /// Creates Denial's native rounded glass material.
+  /// Creates Larks's native rounded glass material.
   ///
   /// [bevelWidthScale] adjusts the bevel band and [refractionDepthScale]
   /// adjusts ray travel. Both default to 1. [rimWidth], [rimFalloff], and

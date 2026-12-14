@@ -464,8 +464,8 @@ class Engine final : public RuntimeDelegate, PointerDataDispatcher::Delegate {
   ///
   fml::TaskRunnerAffineWeakPtr<Engine> GetWeakPtr() const;
 
-  void SetDenialRenderTransaction(
-      std::shared_ptr<DenialRenderTransaction> transaction);
+  void SetLarksRenderTransaction(
+      std::shared_ptr<LarksRenderTransaction> transaction);
 
   //----------------------------------------------------------------------------
   /// @brief      Moves the root isolate to the `DartIsolate::Phase::Running`

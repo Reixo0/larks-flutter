@@ -27,10 +27,10 @@ bool GLErrorIsFatal(GLenum value);
 
 // Opt-in wall-time diagnostics for deferred driver work outside explicit
 // allocation calls. No GL queries, waits, argument reads, or pixel readback.
-class DenialSlowGLCallScope {
+class LarksSlowGLCallScope {
  public:
-  explicit DenialSlowGLCallScope(std::string_view name);
-  ~DenialSlowGLCallScope();
+  explicit LarksSlowGLCallScope(std::string_view name);
+  ~LarksSlowGLCallScope();
 
  private:
   std::string_view name_;
@@ -152,7 +152,7 @@ struct GLProc {
     }
 #endif  // defined(IMPELLER_DEBUG) && !defined(NDEBUG)
     if (log_slow_calls) {
-      const DenialSlowGLCallScope audit(name);
+      const LarksSlowGLCallScope audit(name);
       return function(std::forward<Args>(args)...);
     }
     return function(std::forward<Args>(args)...);

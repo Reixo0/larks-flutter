@@ -86,14 +86,14 @@ void OutputRelativeTransformLayer::Diff(DiffContext* context,
     }
   }
   context->PushTransform(
-      ResolveTransform(context->denial_render_output_logical_size()));
+      ResolveTransform(context->larks_render_output_logical_size()));
   DiffChildren(context, previous);
   context->SetLayerPaintRegion(this, context->CurrentSubtreeRegion());
 }
 
 void OutputRelativeTransformLayer::Preroll(PrerollContext* context) {
   const DlMatrix transform =
-      ResolveTransform(context->denial_render_output_logical_size);
+      ResolveTransform(context->larks_render_output_logical_size);
   auto mutator = context->state_stack.save();
   mutator.transform(transform);
 
@@ -108,7 +108,7 @@ void OutputRelativeTransformLayer::Paint(PaintContext& context) const {
 
   auto mutator = context.state_stack.save();
   mutator.transform(
-      ResolveTransform(context.denial_render_output_logical_size));
+      ResolveTransform(context.larks_render_output_logical_size));
 
   PaintChildren(context);
 }

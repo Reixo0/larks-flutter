@@ -102,7 +102,7 @@ class EmbedderEngine {
                      fml::closure on_begin = {},
                      fml::closure on_complete = {});
 
-  bool SetRenderOutputs(std::vector<DenialRenderOutput> outputs);
+  bool SetRenderOutputs(std::vector<LarksRenderOutput> outputs);
 
 #ifdef SHELL_ENABLE_GL
   bool SetExternalTextureGlStateCallback(
@@ -124,7 +124,7 @@ class EmbedderEngine {
   // Platform-thread mirror used only to distinguish a projection update from
   // a structural output replacement. The rasterizer owns the authoritative
   // snapshot used for drawing.
-  std::vector<DenialRenderOutput> denial_render_outputs_;
+  std::vector<LarksRenderOutput> larks_render_outputs_;
 
   FML_DISALLOW_COPY_AND_ASSIGN(EmbedderEngine);
 };

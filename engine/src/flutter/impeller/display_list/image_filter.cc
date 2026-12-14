@@ -38,7 +38,7 @@ std::optional<Snapshot> CropWindowBackdrop(
     return std::nullopt;
   }
   auto target = renderer.MakeSubpass(
-      "Denial Window Backdrop Source", ISize::Ceil(bounds.GetSize()), commands,
+      "Larks Window Backdrop Source", ISize::Ceil(bounds.GetSize()), commands,
       [&](const ContentContext& context, RenderPass& pass) {
         auto contents =
             TextureContents::MakeRect(Rect::MakeSize(bounds.GetSize()));
@@ -90,7 +90,7 @@ std::shared_ptr<FilterContents> WrapInput(const ContentContext& renderer,
       FML_DCHECK(glass_filter);
       // Restrict work with the outer material's coverage hint, but keep the
       // frost convolution unbounded. This is the same proven clamp path used
-      // by Denial's ordinary backdrop blur and preserves a valid blur halo for
+      // by Larks's ordinary backdrop blur and preserves a valid blur halo for
       // refraction at the shape edge.
       FilterInput::Ref frost_input = input;
       std::shared_ptr<GaussianBlurFilterContents> frost;

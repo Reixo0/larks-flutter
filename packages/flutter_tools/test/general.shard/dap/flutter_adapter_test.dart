@@ -29,19 +29,19 @@ void main() {
   final flutterRoot = platform.isWindows ? r'C:\fake\flutter' : '/fake/flutter';
 
   group('flutter adapter', () {
-    test('recognizes only the Denial raw-embedder tool', () {
-      expect(isDenialRawEmbedderTool('denial-flutter'), isTrue);
-      expect(isDenialRawEmbedderTool('/usr/bin/denial-flutter'), isTrue);
-      expect(isDenialRawEmbedderTool('/custom/flutter'), isFalse);
-      expect(isDenialRawEmbedderTool(null), isFalse);
+    test('recognizes only the Larks raw-embedder tool', () {
+      expect(isLarksRawEmbedderTool('larks-flutter'), isTrue);
+      expect(isLarksRawEmbedderTool('/usr/bin/larks-flutter'), isTrue);
+      expect(isLarksRawEmbedderTool('/custom/flutter'), isFalse);
+      expect(isLarksRawEmbedderTool(null), isFalse);
     });
 
-    test('disables debugger control for a Denial raw-embedder attach', () async {
+    test('disables debugger control for a Larks raw-embedder attach', () async {
       final adapter = FakeFlutterDebugAdapter(
         fileSystem: MemoryFileSystem.test(style: fsStyle),
         platform: platform,
       );
-      final args = FlutterAttachRequestArguments(cwd: '.', customTool: '/usr/bin/denial-flutter');
+      final args = FlutterAttachRequestArguments(cwd: '.', customTool: '/usr/bin/larks-flutter');
 
       await adapter.configurationDoneRequest(FakeRequest(), null, () {});
       final responseCompleter = Completer<void>();

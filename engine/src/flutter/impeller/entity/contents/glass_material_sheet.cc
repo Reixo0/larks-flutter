@@ -44,7 +44,7 @@ std::optional<RenderTarget> GlassMaterialSheet::Reserve(const Context& context,
     };
     RenderTargetAllocator allocator(context.GetResourceAllocator());
     RenderTarget target = allocator.CreateOffscreen(
-        context, required, /*mip_count=*/1, "Denial Glass Material Sheet",
+        context, required, /*mip_count=*/1, "Larks Glass Material Sheet",
         color, /*stencil_attachment_config=*/std::nullopt);
     if (!target.IsValid()) {
       return std::nullopt;

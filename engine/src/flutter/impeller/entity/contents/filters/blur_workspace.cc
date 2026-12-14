@@ -53,7 +53,7 @@ std::optional<std::array<RenderTarget, 2>> BlurWorkspace::Get(
   std::array<RenderTarget, 2> targets;
   for (RenderTarget& target : targets) {
     target = allocator.CreateOffscreen(
-        context, required, /*mip_count=*/1, "Denial Blur Workspace", color,
+        context, required, /*mip_count=*/1, "Larks Blur Workspace", color,
         /*stencil_attachment_config=*/std::nullopt);
     if (!target.IsValid()) {
       return std::nullopt;

@@ -449,10 +449,10 @@ Settings SettingsFromCommandLine(const fml::CommandLine& command_line,
   }
 #endif  // FML_OS_IOS && !FML_OS_IOS_SIMULATOR
 
-  settings.denial_gl_fbo_zero_is_no_target =
-      command_line.HasOption(FlagForSwitch(Switch::DenialGLFBOZeroIsNoTarget));
-  settings.denial_float_color =
-      command_line.HasOption(FlagForSwitch(Switch::DenialFloatColor));
+  settings.larks_gl_fbo_zero_is_no_target =
+      command_line.HasOption(FlagForSwitch(Switch::LarksGLFBOZeroIsNoTarget));
+  settings.larks_float_color =
+      command_line.HasOption(FlagForSwitch(Switch::LarksFloatColor));
 
   {
     std::string impeller_backend_value;

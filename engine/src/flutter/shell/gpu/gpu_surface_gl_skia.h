@@ -78,7 +78,7 @@ class GPUSurfaceGLSkia : public Surface {
   sk_sp<GrDirectContext> context_;
   sk_sp<const GrGLInterface> gl_interface_;
   sk_sp<SkSurface> onscreen_surface_;
-  // Denial's embedder FBOs form a stable pool for the lifetime of this
+  // Larks's embedder FBOs form a stable pool for the lifetime of this
   // surface. Keep their SkSurface wrappers alive so rotating the scanout
   // target does not repeatedly destroy and recreate stencil/DMSAA resources.
   std::unordered_map<uint32_t, sk_sp<SkSurface>> onscreen_surfaces_;

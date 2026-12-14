@@ -3608,7 +3608,7 @@ FlutterEngineResult FlutterEngineScheduleFrame(FLUTTER_API_SYMBOL(FlutterEngine)
 /// @brief      Requests a texture-only frame without publishing any dirty
 ///             texture identifiers.
 ///
-///             This Denial extension lets the compositor prepare AwaitVSync
+///             This Larks extension lets the compositor prepare AwaitVSync
 ///             while the preceding raster transaction is still finishing.
 ///             Texture identifiers are published only after that transaction
 ///             ends and the next client-buffer generation becomes current.
@@ -3618,7 +3618,7 @@ FlutterEngineResult FlutterEngineScheduleFrame(FLUTTER_API_SYMBOL(FlutterEngine)
 /// @return the result of the call made to the engine.
 ///
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineRequestFrameForExternalTextures(
+FlutterEngineResult LarksFlutterEngineRequestFrameForExternalTextures(
     FLUTTER_API_SYMBOL(FlutterEngine) engine);
 
 //------------------------------------------------------------------------------
@@ -3626,7 +3626,7 @@ FlutterEngineResult DenialFlutterEngineRequestFrameForExternalTextures(
 ///             frame which reuses the previous layer tree unless the Flutter
 ///             framework has independently requested a rebuild.
 ///
-///             This Denial extension copies `texture_identifiers`
+///             This Larks extension copies `texture_identifiers`
 ///             synchronously. It exists so the compositor can collect all
 ///             texture updates and authorize one frame from its KMS clock.
 ///
@@ -3637,18 +3637,18 @@ FlutterEngineResult DenialFlutterEngineRequestFrameForExternalTextures(
 /// @return the result of the call made to the engine.
 ///
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineScheduleFrameForExternalTextures(
+FlutterEngineResult LarksFlutterEngineScheduleFrameForExternalTextures(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* texture_identifiers,
     size_t texture_count);
 
 //------------------------------------------------------------------------------
-/// @brief      Authorizes one raster transaction for selected Denial physical
+/// @brief      Authorizes one raster transaction for selected Larks physical
 ///             outputs. Arrays are copied synchronously. A texture array may
 ///             be null only when `texture_count` is zero.
 ///
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineRenderOutputs(
+FlutterEngineResult LarksFlutterEngineRenderOutputs(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* render_view_ids,
     size_t render_view_count,
@@ -3663,12 +3663,12 @@ FlutterEngineResult DenialFlutterEngineRenderOutputs(
 /// request exactly once with completed=true. No-scene requests only complete.
 /// May run on any engine thread, including during shutdown. Never called when
 /// submission returns an error.
-typedef void (*DenialFlutterRenderCompletionCallback)(uint64_t transaction_id,
+typedef void (*LarksFlutterRenderCompletionCallback)(uint64_t transaction_id,
                                                       bool completed,
                                                       void* user_data);
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineRenderOutputsWithCompletion(
+FlutterEngineResult LarksFlutterEngineRenderOutputsWithCompletion(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* render_view_ids,
     size_t render_view_count,
@@ -3678,7 +3678,7 @@ FlutterEngineResult DenialFlutterEngineRenderOutputsWithCompletion(
     uint64_t frame_start_time_nanos,
     uint64_t frame_target_time_nanos,
     uint64_t transaction_id,
-    DenialFlutterRenderCompletionCallback on_complete,
+    LarksFlutterRenderCompletionCallback on_complete,
     void* user_data);
 
 /// One physical raster target projected from the implicit Flutter view.
@@ -3698,10 +3698,10 @@ typedef struct {
   size_t target_height;
   uint32_t scale_120;
   FlutterTransformation source_to_target_transform;
-} DenialFlutterRenderOutput;
+} LarksFlutterRenderOutput;
 
 //------------------------------------------------------------------------------
-/// @brief      Atomically replaces Denial's physical raster-target snapshot.
+/// @brief      Atomically replaces Larks's physical raster-target snapshot.
 ///
 ///             The array is copied synchronously and installed on the raster
 ///             thread between frame transactions. Synthetic render view IDs
@@ -3716,9 +3716,9 @@ typedef struct {
 /// @return the result of the call made to the engine.
 ///
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineSetRenderOutputs(
+FlutterEngineResult LarksFlutterEngineSetRenderOutputs(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
-    const DenialFlutterRenderOutput* outputs,
+    const LarksFlutterRenderOutput* outputs,
     size_t output_count);
 
 //------------------------------------------------------------------------------
@@ -3730,12 +3730,12 @@ FlutterEngineResult DenialFlutterEngineSetRenderOutputs(
 /// Returning false permits the engine to retain its pending Ganesh command
 /// batch and cached GL state across that callback. The embedder must return
 /// true unless the following callback is guaranteed not to call GL.
-typedef bool (*DenialFlutterExternalTextureGlStateCallback)(
+typedef bool (*LarksFlutterExternalTextureGlStateCallback)(
     void* user_data,
     int64_t texture_identifier);
 
 //------------------------------------------------------------------------------
-/// @brief      Installs Denial's external-texture GL-state preflight callback.
+/// @brief      Installs Larks's external-texture GL-state preflight callback.
 ///
 /// @param[in]  engine     A running OpenGL engine instance.
 /// @param[in]  callback   A non-null synchronous preflight callback.
@@ -3744,9 +3744,9 @@ typedef bool (*DenialFlutterExternalTextureGlStateCallback)(
 /// @return the result of the call made to the engine.
 ///
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineSetExternalTextureGlStateCallback(
+FlutterEngineResult LarksFlutterEngineSetExternalTextureGlStateCallback(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
-    DenialFlutterExternalTextureGlStateCallback callback,
+    LarksFlutterExternalTextureGlStateCallback callback,
     void* user_data);
 
 // Virtual external-texture canvas. Rectangles are x, y, width, height in
@@ -3770,20 +3770,20 @@ typedef struct {
   // Fallback only when the source has no intersection with the imported image.
   uint32_t background_argb;
   double bottom_background[4];
-} DenialFlutterExternalTexturePresentation;
+} LarksFlutterExternalTexturePresentation;
 
 // Called once alongside each resolved external image, never for retained
 // paints. Return false for the unmodified image path. The callback must not
 // call GL. Geometry changes require marking the texture frame available.
-typedef bool (*DenialFlutterExternalTexturePresentationCallback)(
+typedef bool (*LarksFlutterExternalTexturePresentationCallback)(
     void* user_data,
     int64_t texture_identifier,
-    DenialFlutterExternalTexturePresentation* presentation);
+    LarksFlutterExternalTexturePresentation* presentation);
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineSetExternalTexturePresentationCallback(
+FlutterEngineResult LarksFlutterEngineSetExternalTexturePresentationCallback(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
-    DenialFlutterExternalTexturePresentationCallback callback,
+    LarksFlutterExternalTexturePresentationCallback callback,
     void* user_data);
 
 //------------------------------------------------------------------------------

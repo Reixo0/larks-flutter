@@ -51,21 +51,21 @@ namespace flutter {
 namespace {
 
 // The implicit Flutter view's root is normally diffed directly and therefore
-// does not need an EngineLayer identity. Denial places that root below a source
+// does not need an EngineLayer identity. Larks places that root below a source
 // crop and output projection, where an ordinary ContainerLayer would instead
 // compare its identity as a child and conservatively damage the complete
 // scene. Preserve root semantics while retaining the ordinary clip and
 // transform behavior of the synthesized ancestors.
-class DenialRenderOutputSourceLayer final : public ClipRectLayer {
+class LarksRenderOutputSourceLayer final : public ClipRectLayer {
  public:
-  DenialRenderOutputSourceLayer(const DlRect& source,
+  LarksRenderOutputSourceLayer(const DlRect& source,
                                 const DlSize& logical_size)
       : ClipRectLayer(source, Clip::kHardEdge), logical_size_(logical_size) {}
 
   void DiffChildren(DiffContext* context,
                     const ContainerLayer* old_layer) override {
-    const auto previous_size = context->denial_render_output_logical_size();
-    context->set_denial_render_output_logical_size(logical_size_);
+    const auto previous_size = context->larks_render_output_logical_size();
+    context->set_larks_render_output_logical_size(logical_size_);
     [&] {
       if (old_layer == nullptr) {
         if (!context->IsSubtreeDirty()) {
@@ -85,21 +85,21 @@ class DenialRenderOutputSourceLayer final : public ClipRectLayer {
 
       current_children.front()->Diff(context, previous_children.front().get());
     }();
-    context->set_denial_render_output_logical_size(previous_size);
+    context->set_larks_render_output_logical_size(previous_size);
   }
 
   void Preroll(PrerollContext* context) override {
-    const auto previous_size = context->denial_render_output_logical_size;
-    context->denial_render_output_logical_size = logical_size_;
+    const auto previous_size = context->larks_render_output_logical_size;
+    context->larks_render_output_logical_size = logical_size_;
     ClipRectLayer::Preroll(context);
-    context->denial_render_output_logical_size = previous_size;
+    context->larks_render_output_logical_size = previous_size;
   }
 
   void Paint(PaintContext& context) const override {
-    const auto previous_size = context.denial_render_output_logical_size;
-    context.denial_render_output_logical_size = logical_size_;
+    const auto previous_size = context.larks_render_output_logical_size;
+    context.larks_render_output_logical_size = logical_size_;
     ClipRectLayer::Paint(context);
-    context.denial_render_output_logical_size = previous_size;
+    context.larks_render_output_logical_size = previous_size;
   }
 
  private:
@@ -265,19 +265,19 @@ void Rasterizer::CollectView(int64_t view_id) {
 #endif
 }
 
-void Rasterizer::SetDenialRenderOutputs(
-    std::vector<DenialRenderOutput> outputs) {
+void Rasterizer::SetLarksRenderOutputs(
+    std::vector<LarksRenderOutput> outputs) {
   std::sort(outputs.begin(), outputs.end(),
             [](const auto& left, const auto& right) {
               return left.render_view_id < right.render_view_id;
             });
-  if (outputs == denial_render_outputs_) {
+  if (outputs == larks_render_outputs_) {
     return;
   }
 
   const bool presentation_only =
-      outputs.size() == denial_render_outputs_.size() &&
-      std::equal(outputs.begin(), outputs.end(), denial_render_outputs_.begin(),
+      outputs.size() == larks_render_outputs_.size() &&
+      std::equal(outputs.begin(), outputs.end(), larks_render_outputs_.begin(),
                  [](const auto& current, const auto& previous) {
                    return current.HasSameTarget(previous);
                  });
@@ -285,7 +285,7 @@ void Rasterizer::SetDenialRenderOutputs(
     // Structural configuration is installed only between raster-runner tasks.
     // Collect all old synthetic views as one transaction so neither retained
     // layer trees nor backing-store caches can cross topology generations.
-    for (const auto& output : denial_render_outputs_) {
+    for (const auto& output : larks_render_outputs_) {
       CollectView(output.render_view_id);
     }
     if (!outputs.empty()) {
@@ -293,29 +293,29 @@ void Rasterizer::SetDenialRenderOutputs(
     }
   }
 
-  denial_render_output_generation_ =
+  larks_render_output_generation_ =
       outputs.empty() ? 0 : outputs.front().configuration_generation;
-  denial_render_outputs_ = std::move(outputs);
+  larks_render_outputs_ = std::move(outputs);
   if (!presentation_only) {
-    denial_pending_output_tasks_.clear();
-    denial_selected_render_view_ids_.clear();
-    denial_render_selection_pending_ = false;
+    larks_pending_output_tasks_.clear();
+    larks_selected_render_view_ids_.clear();
+    larks_render_selection_pending_ = false;
   }
 }
 
-void Rasterizer::PrepareDenialRenderOutputs(
+void Rasterizer::PrepareLarksRenderOutputs(
     std::vector<int64_t> render_view_ids,
     std::vector<int64_t> texture_identifiers) {
-  denial_selected_render_view_ids_.clear();
-  denial_selected_render_view_ids_.insert(render_view_ids.begin(),
+  larks_selected_render_view_ids_.clear();
+  larks_selected_render_view_ids_.insert(render_view_ids.begin(),
                                           render_view_ids.end());
-  denial_render_selection_pending_ = true;
+  larks_render_selection_pending_ = true;
   for (int64_t texture_id : texture_identifiers) {
     MarkTextureFrameAvailable(texture_id);
   }
 }
 
-void Rasterizer::DrawDenialRenderOutputs(
+void Rasterizer::DrawLarksRenderOutputs(
     std::vector<int64_t> render_view_ids,
     std::vector<int64_t> texture_identifiers,
     std::unique_ptr<FrameTimingsRecorder> frame_timings_recorder) {
@@ -332,13 +332,13 @@ void Rasterizer::DrawDenialRenderOutputs(
   tasks.reserve(render_view_ids.size());
   for (int64_t view_id : render_view_ids) {
     std::unique_ptr<LayerTreeTask> task;
-    auto pending = denial_pending_output_tasks_.find(view_id);
-    if (pending != denial_pending_output_tasks_.end()) {
+    auto pending = larks_pending_output_tasks_.find(view_id);
+    if (pending != larks_pending_output_tasks_.end()) {
       task = std::move(pending->second);
-      denial_pending_output_tasks_.erase(pending);
-      const auto* output = FindDenialRenderOutput(view_id);
+      larks_pending_output_tasks_.erase(pending);
+      const auto* output = FindLarksRenderOutput(view_id);
       if (output) {
-        auto reprojected = ReprojectDenialRenderOutputTask(*output, *task);
+        auto reprojected = ReprojectLarksRenderOutputTask(*output, *task);
         if (reprojected) {
           task = std::move(reprojected);
         }
@@ -348,9 +348,9 @@ void Rasterizer::DrawDenialRenderOutputs(
       if (view == view_records_.end() || !view->second.last_successful_task) {
         continue;
       }
-      const auto* output = FindDenialRenderOutput(view_id);
+      const auto* output = FindLarksRenderOutput(view_id);
       if (output) {
-        task = ReprojectDenialRenderOutputTask(
+        task = ReprojectLarksRenderOutputTask(
             *output, *view->second.last_successful_task);
       }
       if (!task) {
@@ -382,8 +382,8 @@ void Rasterizer::DrawDenialRenderOutputs(
   }
 }
 
-std::unique_ptr<LayerTreeTask> Rasterizer::ReprojectDenialRenderOutputTask(
-    const DenialRenderOutput& output,
+std::unique_ptr<LayerTreeTask> Rasterizer::ReprojectLarksRenderOutputTask(
+    const LarksRenderOutput& output,
     const LayerTreeTask& previous_task) {
   if (previous_task.render_output_configuration_generation !=
       output.configuration_generation) {
@@ -435,28 +435,28 @@ std::unique_ptr<LayerTreeTask> Rasterizer::ReprojectDenialRenderOutputTask(
   return task;
 }
 
-const DenialRenderOutput* Rasterizer::FindDenialRenderOutput(
+const LarksRenderOutput* Rasterizer::FindLarksRenderOutput(
     int64_t view_id) const {
   auto found = std::lower_bound(
-      denial_render_outputs_.begin(), denial_render_outputs_.end(), view_id,
-      [](const DenialRenderOutput& output, int64_t candidate) {
+      larks_render_outputs_.begin(), larks_render_outputs_.end(), view_id,
+      [](const LarksRenderOutput& output, int64_t candidate) {
         return output.render_view_id < candidate;
       });
-  return found != denial_render_outputs_.end() &&
+  return found != larks_render_outputs_.end() &&
                  found->render_view_id == view_id
              ? &*found
              : nullptr;
 }
 
 std::vector<std::unique_ptr<LayerTreeTask>>
-Rasterizer::ExpandDenialRenderOutputTasks(
+Rasterizer::ExpandLarksRenderOutputTasks(
     std::vector<std::unique_ptr<LayerTreeTask>> tasks) {
-  if (denial_render_outputs_.empty()) {
+  if (larks_render_outputs_.empty()) {
     return tasks;
   }
 
   std::vector<std::unique_ptr<LayerTreeTask>> expanded;
-  expanded.reserve(tasks.size() + denial_render_outputs_.size());
+  expanded.reserve(tasks.size() + larks_render_outputs_.size());
   bool expanded_implicit_view = false;
   for (auto& task : tasks) {
     if (task->view_id != kFlutterImplicitViewId) {
@@ -468,12 +468,12 @@ Rasterizer::ExpandDenialRenderOutputTasks(
     const auto source_root = task->layer_tree->root_layer_shared();
     const float source_device_pixel_ratio = task->device_pixel_ratio;
     FML_DCHECK(source_device_pixel_ratio > 0.0f);
-    for (const auto& output : denial_render_outputs_) {
+    for (const auto& output : larks_render_outputs_) {
       const auto& source = output.source_physical_bounds;
       const DlSize source_logical_size(
           source.GetWidth() / source_device_pixel_ratio,
           source.GetHeight() / source_device_pixel_ratio);
-      auto source_clip = std::make_shared<DenialRenderOutputSourceLayer>(
+      auto source_clip = std::make_shared<LarksRenderOutputSourceLayer>(
           source, source_logical_size);
       source_clip->Add(source_root);
       auto transform =
@@ -520,8 +520,8 @@ Rasterizer::ExpandDenialRenderOutputTasks(
       output_task->render_output_configuration_generation =
           output.configuration_generation;
       output_task->dirty_texture_ids = task->dirty_texture_ids;
-      auto pending = denial_pending_output_tasks_.find(output.render_view_id);
-      if (pending != denial_pending_output_tasks_.end() &&
+      auto pending = larks_pending_output_tasks_.find(output.render_view_id);
+      if (pending != larks_pending_output_tasks_.end() &&
           pending->second->dirty_texture_ids) {
         if (!output_task->dirty_texture_ids) {
           output_task->dirty_texture_ids.emplace();
@@ -530,24 +530,24 @@ Rasterizer::ExpandDenialRenderOutputTasks(
             pending->second->dirty_texture_ids->begin(),
             pending->second->dirty_texture_ids->end());
       }
-      // Only Denial's output request selects a target. A scene Dart renders
+      // Only Larks's output request selects a target. A scene Dart renders
       // outside one, such as runApp's warm-up frame, waits for the next
       // request instead of taking a target no output clock authorized.
       const bool selected =
-          denial_render_selection_pending_ &&
-          denial_selected_render_view_ids_.contains(output.render_view_id);
+          larks_render_selection_pending_ &&
+          larks_selected_render_view_ids_.contains(output.render_view_id);
       if (selected) {
-        denial_pending_output_tasks_.erase(output.render_view_id);
+        larks_pending_output_tasks_.erase(output.render_view_id);
         expanded.push_back(std::move(output_task));
       } else {
-        denial_pending_output_tasks_[output.render_view_id] =
+        larks_pending_output_tasks_[output.render_view_id] =
             std::move(output_task);
       }
     }
   }
   if (expanded_implicit_view) {
-    denial_selected_render_view_ids_.clear();
-    denial_render_selection_pending_ = false;
+    larks_selected_render_view_ids_.clear();
+    larks_render_selection_pending_ = false;
   }
   return expanded;
 }
@@ -631,32 +631,32 @@ DrawStatus Rasterizer::Draw(const std::shared_ptr<FramePipeline>& pipeline) {
   DoDrawResult draw_result;
   FramePipeline::Consumer consumer = [&draw_result,
                                       this](std::unique_ptr<FrameItem> item) {
-    if (item->denial_transaction) {
-      if (item->denial_transaction->on_begin) {
-        item->denial_transaction->on_begin();
+    if (item->larks_transaction) {
+      if (item->larks_transaction->on_begin) {
+        item->larks_transaction->on_begin();
       }
       if (item->layer_tree_tasks.empty()) {
-        DrawDenialRenderOutputs(item->denial_transaction->render_view_ids,
-                                item->denial_transaction->texture_identifiers,
+        DrawLarksRenderOutputs(item->larks_transaction->render_view_ids,
+                                item->larks_transaction->texture_identifiers,
                                 std::move(item->frame_timings_recorder));
         return;
       }
-      PrepareDenialRenderOutputs(item->denial_transaction->render_view_ids,
-                                 item->denial_transaction->texture_identifiers);
+      PrepareLarksRenderOutputs(item->larks_transaction->render_view_ids,
+                                 item->larks_transaction->texture_identifiers);
     }
     auto dirty_texture_ids = std::move(pending_texture_ids_);
     pending_texture_ids_.clear();
     for (auto& task : item->layer_tree_tasks) {
       // An engaged empty set is meaningful: this framework frame changed no
       // external texture. A null set retains Flutter's conservative fallback
-      // for callers outside Denial's explicit frame transaction.
+      // for callers outside Larks's explicit frame transaction.
       task->dirty_texture_ids = dirty_texture_ids;
     }
     draw_result = DoDraw(std::move(item->frame_timings_recorder),
                          std::move(item->layer_tree_tasks));
     if (draw_result.resubmitted_item) {
-      draw_result.resubmitted_item->denial_transaction =
-          std::move(item->denial_transaction);
+      draw_result.resubmitted_item->larks_transaction =
+          std::move(item->larks_transaction);
     }
   };
 
@@ -1045,7 +1045,7 @@ Rasterizer::DoDrawResult Rasterizer::DrawToSurfaces(
 std::unique_ptr<FrameItem> Rasterizer::DrawToSurfacesUnsafe(
     FrameTimingsRecorder& frame_timings_recorder,
     std::vector<std::unique_ptr<LayerTreeTask>> tasks) {
-  tasks = ExpandDenialRenderOutputTasks(std::move(tasks));
+  tasks = ExpandLarksRenderOutputTasks(std::move(tasks));
 
   compositor_context_->ui_time().SetLapTime(
       frame_timings_recorder.GetBuildDuration());
@@ -1054,11 +1054,11 @@ std::unique_ptr<FrameItem> Rasterizer::DrawToSurfacesUnsafe(
   auto task_iter = tasks.begin();
   while (task_iter != tasks.end()) {
     LayerTreeTask& task = **task_iter;
-    const bool stale_denial_output =
+    const bool stale_larks_output =
         task.render_output_configuration_generation.has_value() &&
         task.render_output_configuration_generation !=
-            denial_render_output_generation_;
-    if (stale_denial_output ||
+            larks_render_output_generation_;
+    if (stale_larks_output ||
         delegate_.ShouldDiscardLayerTree(task.view_id, *task.layer_tree)) {
       EnsureViewRecord(task.view_id).last_draw_status =
           DrawSurfaceStatus::kDiscarded;
@@ -1118,7 +1118,7 @@ std::unique_ptr<FrameItem> Rasterizer::DrawToSurfacesUnsafe(
           view_id, std::move(layer_tree), device_pixel_ratio);
       view_record.last_successful_task->render_output_configuration_generation =
           task->render_output_configuration_generation;
-    } else if (FindDenialRenderOutput(view_id)) {
+    } else if (FindLarksRenderOutput(view_id)) {
       // Moving a retained tree into a redraw must not destroy the only scene
       // when target acquisition fails. Keep failed new scenes too; the next
       // output-clock request retries them without requiring a Dart rebuild.
@@ -1128,7 +1128,7 @@ std::unique_ptr<FrameItem> Rasterizer::DrawToSurfacesUnsafe(
       pending_task->dirty_texture_ids = std::move(dirty_texture_ids);
       pending_task->render_output_configuration_generation =
           task->render_output_configuration_generation;
-      denial_pending_output_tasks_[view_id] = std::move(pending_task);
+      larks_pending_output_tasks_[view_id] = std::move(pending_task);
     } else if (status == DrawSurfaceStatus::kRetry) {
       auto retry_task = std::make_unique<LayerTreeTask>(
           view_id, std::move(layer_tree), device_pixel_ratio);
@@ -1182,7 +1182,7 @@ DrawSurfaceStatus Rasterizer::DrawToSurfaceUnsafe(
     float device_pixel_ratio,
     std::optional<fml::TimePoint> presentation_time) {
   FML_DCHECK(surface_);
-  const bool denial_output_task = FindDenialRenderOutput(view_id) != nullptr;
+  const bool larks_output_task = FindLarksRenderOutput(view_id) != nullptr;
 
   DlCanvas* embedder_root_canvas = nullptr;
   if (external_view_embedder_) {
@@ -1201,30 +1201,30 @@ DrawSurfaceStatus Rasterizer::DrawToSurfaceUnsafe(
     return DrawSurfaceStatus::kFailed;
   }
 
-  std::optional<DlRegion> denial_existing_damage;
-  if (denial_output_task) {
+  std::optional<DlRegion> larks_existing_damage;
+  if (larks_output_task) {
     if (!external_view_embedder_) {
       return DrawSurfaceStatus::kFailed;
     }
-    auto prepared_target = external_view_embedder_->PrepareDenialRenderTarget(
+    auto prepared_target = external_view_embedder_->PrepareLarksRenderTarget(
         view_id, surface_->GetContext(), surface_->GetAiksContext(),
         compositor_context_->texture_registry());
     if (!prepared_target.has_value()) {
       return DrawSurfaceStatus::kFailed;
     }
-    denial_existing_damage = std::move(prepared_target->existing_damage);
+    larks_existing_damage = std::move(prepared_target->existing_damage);
   }
   // Layered composition retains engine-rendered slices by comparing complete
   // display lists, so a layered build records every slice in full; damage
   // still clips the composition. A recomposition paints nothing from the
   // tree: the embedder composes its retained entries inside the damage.
-  const DenialOutputMode denial_mode =
-      denial_output_task ? external_view_embedder_->DenialBeginOutputFrame(
+  const LarksOutputMode larks_mode =
+      larks_output_task ? external_view_embedder_->LarksBeginOutputFrame(
                                view_id, &layer_tree,
                                previous_layer_tree == &layer_tree &&
                                    dirty_texture_ids != nullptr)
-                         : DenialOutputMode::kDirect;
-  if (denial_output_task) {
+                         : LarksOutputMode::kDirect;
+  if (larks_output_task) {
     // The mode decides how the root slice records, which may replace its
     // canvas.
     embedder_root_canvas = external_view_embedder_->GetRootCanvas();
@@ -1256,7 +1256,7 @@ DrawSurfaceStatus Rasterizer::DrawToSurfaceUnsafe(
     RasterDamagePolicy damage_policy = RasterDamagePolicy::kFullRepaint;
     // when leaf layer tracing is enabled we wish to repaint the whole frame
     // for accurate performance metrics.
-    if (denial_output_task ||
+    if (larks_output_task ||
         frame->framebuffer_info().supports_partial_repaint) {
       // Disable partial repaint if external_view_embedder_ SubmitFlutterView is
       // involved - ExternalViewEmbedder unconditionally clears the entire
@@ -1270,33 +1270,33 @@ DrawSurfaceStatus Rasterizer::DrawToSurfaceUnsafe(
       damage->SetPreviousLayerTree(previous_layer_tree);
       damage->SetDirtyTextureIds(dirty_texture_ids);
       damage->SetExistingDamage(
-          denial_output_task ? denial_existing_damage
+          larks_output_task ? larks_existing_damage
                              : frame->framebuffer_info().existing_damage);
       damage->SetClipAlignment(
           frame->framebuffer_info().horizontal_clip_alignment,
           frame->framebuffer_info().vertical_clip_alignment);
       const bool has_known_existing_damage =
-          denial_output_task
-              ? denial_existing_damage.has_value()
+          larks_output_task
+              ? larks_existing_damage.has_value()
               : frame->framebuffer_info().existing_damage.has_value();
       if (has_known_existing_damage &&
-          (denial_output_task || !platform_requires_full_repaint)) {
+          (larks_output_task || !platform_requires_full_repaint)) {
         damage_policy = RasterDamagePolicy::kUseDamageRegion;
       }
     }
 
     bool ignore_raster_cache = true;
-    if (!denial_output_task && surface_->EnableRasterCache()) {
+    if (!larks_output_task && surface_->EnableRasterCache()) {
       ignore_raster_cache = false;
     }
 
-    switch (denial_mode) {
-      case DenialOutputMode::kDirect:
+    switch (larks_mode) {
+      case LarksOutputMode::kDirect:
         break;
-      case DenialOutputMode::kLayeredBuild:
+      case LarksOutputMode::kLayeredBuild:
         compositor_frame->set_paint_scope(RasterPaintScope::kUnclipped);
         break;
-      case DenialOutputMode::kRecompose:
+      case LarksOutputMode::kRecompose:
         compositor_frame->set_paint_scope(RasterPaintScope::kNone);
         break;
     }
@@ -1322,8 +1322,8 @@ DrawSurfaceStatus Rasterizer::DrawToSurfaceUnsafe(
     if (external_view_embedder_ &&
         (!raster_thread_merger_ || raster_thread_merger_->IsMerged())) {
       FML_DCHECK(!frame->IsSubmitted());
-      if (denial_mode == DenialOutputMode::kRecompose) {
-        external_view_embedder_->DenialRecompose(
+      if (larks_mode == LarksOutputMode::kRecompose) {
+        external_view_embedder_->LarksRecompose(
             view_id, surface_->GetAiksContext(), std::move(frame));
       } else {
         external_view_embedder_->SubmitFlutterView(

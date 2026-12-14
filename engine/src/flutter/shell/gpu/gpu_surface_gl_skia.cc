@@ -64,7 +64,7 @@ sk_sp<GrDirectContext> GPUSurfaceGLSkia::MakeGLContext(
 
   auto options =
       MakeDefaultContextOptions(ContextType::kRender, GrBackendApi::kOpenGL);
-  // Denial supplies real stencil attachments on its embedder-owned targets.
+  // Larks supplies real stencil attachments on its embedder-owned targets.
   // Let Ganesh use them for GPU stencil and dynamic MSAA instead of falling
   // back to CPU-rasterized A8 clip masks.
   options.fAvoidStencilBuffers = false;
@@ -223,7 +223,7 @@ static sk_sp<SkSurface> WrapOnscreenSurface(GrDirectContext* context,
   // Ganesh therefore loads its dynamic-MSAA attachment by sampling the
   // single-sample target as a texture. Wrapping only the embedder's FBO hides
   // that texture from Ganesh and leaves the MSAA load undefined. If the color
-  // attachment is the level-zero 2D texture used by Denial's EGLImage target,
+  // attachment is the level-zero 2D texture used by Larks's EGLImage target,
   // wrap that borrowed texture directly. Skia creates only its lightweight
   // FBO/stencil state around the same storage; no image copy is introduced.
   if (sample_count == 0 && color_attachment_type == GPU_GL_TEXTURE &&

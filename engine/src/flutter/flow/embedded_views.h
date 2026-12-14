@@ -402,7 +402,7 @@ class DisplayListEmbedderViewSlice : public EmbedderViewSlice {
   void dispatch(DlOpReceiver& receiver);
   bool is_empty();
   bool recording_ended();
-  // Denial layered composition retains slice textures across frames by
+  // Larks layered composition retains slice textures across frames by
   // comparing the recorded display lists. Valid after end_recording().
   const sk_sp<DisplayList>& display_list() const { return display_list_; }
   // Records without the rtree that getRegion() derives the paint region from;
@@ -443,12 +443,12 @@ class DisplayListEmbedderViewSlice : public EmbedderViewSlice {
 //   2. For each view to be drawn, call |PrepareFlutterView|, then
 //   |SubmitFlutterView|.
 //   3. At the end of a frame, if |GetUsedThisFrame| is true, call |EndFrame|.
-// A Denial composition cut. In layered composition the flow layers that read
+// A Larks composition cut. In layered composition the flow layers that read
 // the scene below them (window surfaces, backdrop filters) or that scan out
 // external textures do not paint inline. They end the current engine-rendered
 // slice, register one of these entries, and continue painting into the next
 // slice. The embedder later composes slices and cut entries in paint order.
-struct DenialCutEntry {
+struct LarksCutEntry {
   enum class Kind {
     // A client window: material, frame, rounded edges and client texture.
     kWindowSurface,
@@ -486,8 +486,8 @@ struct DenialCutEntry {
   int64_t begin_cut = -1;
 };
 
-// How a Denial output view is drawn this frame.
-enum class DenialOutputMode {
+// How a Larks output view is drawn this frame.
+enum class LarksOutputMode {
   // Layers paint inline into the root slice, clipped to the frame damage.
   kDirect,
   // Layers register cuts; engine slices are recorded in full, re-rendered
@@ -509,29 +509,29 @@ class ExternalViewEmbedder {
     std::optional<DlRegion> existing_damage;
   };
 
-  // True while the view being prerolled or painted composes Denial cuts
+  // True while the view being prerolled or painted composes Larks cuts
   // through the embedder instead of painting them inline.
-  virtual bool DenialLayeredComposition() const { return false; }
+  virtual bool LarksLayeredComposition() const { return false; }
 
   // Registers a cut during Preroll, in paint order. Returns the identifier
   // that Paint passes to CompositeEmbeddedView to start the next slice.
-  virtual int64_t DenialRegisterCut(std::unique_ptr<EmbeddedViewParams> params,
-                                    DenialCutEntry entry) {
+  virtual int64_t LarksRegisterCut(std::unique_ptr<EmbeddedViewParams> params,
+                                    LarksCutEntry entry) {
     return -1;
   }
 
-  // Chooses how a Denial output view draws `layer_tree` (an identity only,
+  // Chooses how a Larks output view draws `layer_tree` (an identity only,
   // never dereferenced), after PrepareFlutterView. `texture_only` means the
   // tree is the view's last one and only external textures changed.
-  virtual DenialOutputMode DenialBeginOutputFrame(int64_t flutter_view_id,
+  virtual LarksOutputMode LarksBeginOutputFrame(int64_t flutter_view_id,
                                                   const void* layer_tree,
                                                   bool texture_only) {
-    return DenialOutputMode::kDirect;
+    return LarksOutputMode::kDirect;
   }
 
   // Composes the retained entries of a kRecompose frame inside the frame's
   // buffer damage, presents and submits `frame`.
-  virtual void DenialRecompose(
+  virtual void LarksRecompose(
       int64_t flutter_view_id,
       const std::shared_ptr<impeller::AiksContext>& aiks_context,
       std::unique_ptr<SurfaceFrame> frame) {
@@ -604,10 +604,10 @@ class ExternalViewEmbedder {
   virtual void PrepareFlutterView(DlISize frame_size,
                                   double device_pixel_ratio) = 0;
 
-  // Denial's synthetic output tasks must select their persistent FBO before
+  // Larks's synthetic output tasks must select their persistent FBO before
   // layer-tree diffing because buffer-age repair is specific to that target.
   // Other external-view embedders retain their ordinary late acquisition.
-  virtual std::optional<PreparedRenderTarget> PrepareDenialRenderTarget(
+  virtual std::optional<PreparedRenderTarget> PrepareLarksRenderTarget(
       int64_t flutter_view_id,
       GrDirectContext* context,
       const std::shared_ptr<impeller::AiksContext>& aiks_context,

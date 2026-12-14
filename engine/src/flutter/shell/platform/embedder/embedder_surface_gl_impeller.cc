@@ -210,7 +210,7 @@ std::unique_ptr<Surface> EmbedderSurfaceGLImpeller::CreateGPUSurface() {
       this,                      // GPU surface GL delegate
       impeller_context_,         // Impeller context
       !external_view_embedder_,  // render to surface
-      fbo_zero_is_no_target_     // Denial atlas backpressure contract
+      fbo_zero_is_no_target_     // Larks atlas backpressure contract
   );
 }
 

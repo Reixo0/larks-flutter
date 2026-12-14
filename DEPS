@@ -14,7 +14,7 @@ vars = {
   'dart_git': 'https://dart.googlesource.com',
   'flutter_git': 'https://flutter.googlesource.com',
   'skia_git': 'https://skia.googlesource.com',
-  'denial_skia_git': 'https://github.com/denialwm',
+  'larks_skia_git': 'https://github.com/denialwm',
   'llvm_git': 'https://llvm.googlesource.com',
   'dart_ai_rev': '9c96bfe5f091c9451eff5b59c9bffeb2e806b875',
   'skia_revision': '5b495e3e15a59ee76af882d83316d351654c1e88',
@@ -473,7 +473,7 @@ deps = {
    Var('flutter_git') + '/third_party/freetype2' + '@' + 'be4bcb57914154fc1b9e2900bf8e4b516057e2b8',
 
   'engine/src/flutter/third_party/skia':
-   Var('denial_skia_git') + '/skia.git' + '@' +  Var('skia_revision'),
+   Var('larks_skia_git') + '/skia.git' + '@' +  Var('skia_revision'),
 
   'engine/src/flutter/third_party/ocmock':
    Var('flutter_git') + '/third_party/ocmock' + '@' +  Var('ocmock_rev'),

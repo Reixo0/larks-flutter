@@ -14,7 +14,7 @@
 #include "impeller/core/formats.h"
 #include "impeller/renderer/backend/gles/buffer_bindings_gles.h"
 #include "impeller/renderer/backend/gles/context_gles.h"
-#include "impeller/renderer/backend/gles/denial_gpu_audit_gles.h"
+#include "impeller/renderer/backend/gles/larks_gpu_audit_gles.h"
 #include "impeller/renderer/backend/gles/device_buffer_gles.h"
 #include "impeller/renderer/backend/gles/formats_gles.h"
 #include "impeller/renderer/backend/gles/gpu_tracer_gles.h"
@@ -262,14 +262,14 @@ static void EncodeViewport(const ProcTableGLES& gl,
   const ISize target_size = pass_data.color_attachment->GetSize();
   const uint64_t target_pixels =
       static_cast<uint64_t>(std::max<int64_t>(0, target_size.Area()));
-  DenialGpuAuditGLES& denial_gpu_audit = GetDenialGpuAuditGLES();
-  denial_gpu_audit.Poll(gl);
-  const DenialGpuAuditStage pass_audit_stage =
-      DenialGpuAuditGLES::ClassifyPass(pass_data.label);
-  const DenialGpuAuditGLES::Token pass_audit_token =
-      denial_gpu_audit.Begin(gl, pass_audit_stage, target_pixels);
+  LarksGpuAuditGLES& larks_gpu_audit = GetLarksGpuAuditGLES();
+  larks_gpu_audit.Poll(gl);
+  const LarksGpuAuditStage pass_audit_stage =
+      LarksGpuAuditGLES::ClassifyPass(pass_data.label);
+  const LarksGpuAuditGLES::Token pass_audit_token =
+      larks_gpu_audit.Begin(gl, pass_audit_stage, target_pixels);
   fml::ScopedCleanupClosure finish_pass_audit(
-      [&] { denial_gpu_audit.End(gl, pass_audit_token); });
+      [&] { larks_gpu_audit.End(gl, pass_audit_token); });
 #ifdef IMPELLER_DEBUG
   tracer->MarkFrameStart(gl);
 
@@ -633,56 +633,56 @@ static void EncodeViewport(const ProcTableGLES& gl,
           static_cast<uintptr_t>(index_buffer_view.GetRange().offset));
     }
 
-    std::optional<DenialGpuAuditStage> command_audit_stage;
-    if (pass_audit_stage == DenialGpuAuditStage::kRootPass) {
+    std::optional<LarksGpuAuditStage> command_audit_stage;
+    if (pass_audit_stage == LarksGpuAuditStage::kRootPass) {
       switch (command.audit_category) {
         case CommandAuditCategory::kNone:
-          command_audit_stage = DenialGpuAuditStage::kRootOtherDraw;
+          command_audit_stage = LarksGpuAuditStage::kRootOtherDraw;
           break;
         case CommandAuditCategory::kSceneTexture:
-          command_audit_stage = DenialGpuAuditStage::kRootSceneTexture;
+          command_audit_stage = LarksGpuAuditStage::kRootSceneTexture;
           break;
         case CommandAuditCategory::kExternalTexture:
-          command_audit_stage = DenialGpuAuditStage::kRootExternalTexture;
+          command_audit_stage = LarksGpuAuditStage::kRootExternalTexture;
           break;
         case CommandAuditCategory::kTiledTexture:
-          command_audit_stage = DenialGpuAuditStage::kRootTiledTexture;
+          command_audit_stage = LarksGpuAuditStage::kRootTiledTexture;
           break;
         case CommandAuditCategory::kClipDirect:
-          command_audit_stage = DenialGpuAuditStage::kRootClipDirect;
+          command_audit_stage = LarksGpuAuditStage::kRootClipDirect;
           break;
         case CommandAuditCategory::kClipStencil:
-          command_audit_stage = DenialGpuAuditStage::kRootClipStencil;
+          command_audit_stage = LarksGpuAuditStage::kRootClipStencil;
           break;
         case CommandAuditCategory::kClipCover:
-          command_audit_stage = DenialGpuAuditStage::kRootClipCover;
+          command_audit_stage = LarksGpuAuditStage::kRootClipCover;
           break;
         case CommandAuditCategory::kClipReplayStencil:
-          command_audit_stage = DenialGpuAuditStage::kRootClipReplayStencil;
+          command_audit_stage = LarksGpuAuditStage::kRootClipReplayStencil;
           break;
         case CommandAuditCategory::kClipReplayCover:
-          command_audit_stage = DenialGpuAuditStage::kRootClipReplayCover;
+          command_audit_stage = LarksGpuAuditStage::kRootClipReplayCover;
           break;
         case CommandAuditCategory::kSolid:
-          command_audit_stage = DenialGpuAuditStage::kRootSolid;
+          command_audit_stage = LarksGpuAuditStage::kRootSolid;
           break;
         case CommandAuditCategory::kText:
-          command_audit_stage = DenialGpuAuditStage::kRootText;
+          command_audit_stage = LarksGpuAuditStage::kRootText;
           break;
         case CommandAuditCategory::kAtlas:
-          command_audit_stage = DenialGpuAuditStage::kRootAtlas;
+          command_audit_stage = LarksGpuAuditStage::kRootAtlas;
           break;
         case CommandAuditCategory::kBackdropCachedComposite:
-          command_audit_stage = DenialGpuAuditStage::kBackdropCachedComposite;
+          command_audit_stage = LarksGpuAuditStage::kBackdropCachedComposite;
           break;
         case CommandAuditCategory::kBackdropSurfaceComposite:
-          command_audit_stage = DenialGpuAuditStage::kBackdropSurfaceComposite;
+          command_audit_stage = LarksGpuAuditStage::kBackdropSurfaceComposite;
           break;
         case CommandAuditCategory::kBackdropRestore:
-          command_audit_stage = DenialGpuAuditStage::kBackdropRestore;
+          command_audit_stage = LarksGpuAuditStage::kBackdropRestore;
           break;
         case CommandAuditCategory::kMsaaBackdropRestore:
-          command_audit_stage = DenialGpuAuditStage::kMsaaBackdropRestore;
+          command_audit_stage = LarksGpuAuditStage::kMsaaBackdropRestore;
           break;
       }
     }
@@ -691,11 +691,11 @@ static void EncodeViewport(const ProcTableGLES& gl,
       command_pixels = static_cast<uint64_t>(
           std::max<int64_t>(0, command.scissor->GetSize().Area()));
     }
-    const DenialGpuAuditGLES::Token command_audit_token =
+    const LarksGpuAuditGLES::Token command_audit_token =
         command_audit_stage.has_value()
-            ? denial_gpu_audit.Begin(gl, command_audit_stage.value(),
+            ? larks_gpu_audit.Begin(gl, command_audit_stage.value(),
                                      command_pixels)
-            : DenialGpuAuditGLES::Token{};
+            : LarksGpuAuditGLES::Token{};
 
     // A non-instanced draw of the bound geometry. Used directly for ordinary
     // draws and once per instance when emulating instancing.
@@ -722,7 +722,7 @@ static void EncodeViewport(const ProcTableGLES& gl,
                     gl, vertex_desc_gles,
                     vertex_buffers[i + command.vertex_buffers.offset], i,
                     instance)) {
-              denial_gpu_audit.End(gl, command_audit_token);
+              larks_gpu_audit.End(gl, command_audit_token);
               return false;
             }
           }
@@ -749,7 +749,7 @@ static void EncodeViewport(const ProcTableGLES& gl,
     } else {
       draw_geometry();
     }
-    denial_gpu_audit.End(gl, command_audit_token);
+    larks_gpu_audit.End(gl, command_audit_token);
 
     //--------------------------------------------------------------------------
     /// Unbind vertex attribs.
@@ -800,8 +800,8 @@ static void EncodeViewport(const ProcTableGLES& gl,
     RenderPassGLES::ResetGLState(gl);
     auto size = pass_data.color_attachment->GetSize();
 
-    const DenialGpuAuditGLES::Token resolve_audit_token =
-        denial_gpu_audit.Begin(gl, DenialGpuAuditStage::kResolve,
+    const LarksGpuAuditGLES::Token resolve_audit_token =
+        larks_gpu_audit.Begin(gl, LarksGpuAuditStage::kResolve,
                                static_cast<uint64_t>(size.Area()));
     gl.BlitFramebuffer(/*srcX0=*/0,
                        /*srcY0=*/0,
@@ -813,7 +813,7 @@ static void EncodeViewport(const ProcTableGLES& gl,
                        /*dstY1=*/size.height,
                        /*mask=*/GL_COLOR_BUFFER_BIT,
                        /*filter=*/GL_NEAREST);
-    denial_gpu_audit.End(gl, resolve_audit_token);
+    larks_gpu_audit.End(gl, resolve_audit_token);
 
     gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, GL_NONE);
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, GL_NONE);

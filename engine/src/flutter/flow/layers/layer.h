@@ -75,10 +75,10 @@ struct PrerollContext {
 
   std::vector<RasterCacheItem*>* raster_cached_entries;
 
-  // Denial renders the implicit Flutter view directly into one retained
+  // Larks renders the implicit Flutter view directly into one retained
   // target per physical output. Layers with output-relative geometry resolve
   // against this logical size while traversing that output's source crop.
-  std::optional<DlSize> denial_render_output_logical_size;
+  std::optional<DlSize> larks_render_output_logical_size;
 };
 
 struct PaintContext {
@@ -120,8 +120,8 @@ struct PaintContext {
   std::optional<DlMatrix> impeller_canvas_to_render_target_transform =
       std::nullopt;
 
-  // See PrerollContext::denial_render_output_logical_size.
-  std::optional<DlSize> denial_render_output_logical_size;
+  // See PrerollContext::larks_render_output_logical_size.
+  std::optional<DlSize> larks_render_output_logical_size;
 };
 
 // Represents a single composited layer. Created on the UI thread but then

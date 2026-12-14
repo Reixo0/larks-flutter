@@ -1006,13 +1006,13 @@ std::optional<Entity> GaussianBlurFilterContents::RenderFilter(
       vertical_blur.blur_sigma >= kEhCloseEnough;
 
   const std::string_view downsample_pass_label =
-      IsBackdropFilter() ? "Denial Backdrop Blur Downsample"
+      IsBackdropFilter() ? "Larks Backdrop Blur Downsample"
                          : "Gaussian Blur Filter";
   const std::string_view vertical_pass_label =
-      IsBackdropFilter() ? "Denial Backdrop Blur Vertical"
+      IsBackdropFilter() ? "Larks Backdrop Blur Vertical"
                          : "Gaussian Blur Filter";
   const std::string_view horizontal_pass_label =
-      IsBackdropFilter() ? "Denial Backdrop Blur Horizontal"
+      IsBackdropFilter() ? "Larks Backdrop Blur Horizontal"
                          : "Gaussian Blur Filter";
 
   // The output transform maps result texels into the entity's space.

@@ -200,9 +200,9 @@ template("shell_host_executable") {
 if (enable_unittests) {
   # Native render lifecycle tests use the production Slimpeller configuration
   # without the generic shell tests' Skia software drawing or Dart fixtures.
-  shell_host_executable("denial_render_recovery_unittests") {
+  shell_host_executable("larks_render_recovery_unittests") {
     testonly = true
-    sources = [ "denial_render_recovery_unittests.cc" ]
+    sources = [ "larks_render_recovery_unittests.cc" ]
     deps = [
       ":common",
       "//flutter/flow",

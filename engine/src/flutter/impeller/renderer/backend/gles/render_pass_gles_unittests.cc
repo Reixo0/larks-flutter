@@ -321,7 +321,7 @@ TEST(RenderPassGLESTest, CachedFBOFollowsTheDepthStencilOfEachPass) {
   const auto command_buffer =
       std::static_pointer_cast<Context>(context)->CreateCommandBuffer();
 
-  // A retained color texture (a Denial layered slice) gets new transient
+  // A retained color texture (a Larks layered slice) gets new transient
   // depth/stencil for each render. Its cached FBO must not keep the first
   // render's, which are gone, or later renders lose clips and fill rules.
   auto color = std::make_shared<TextureGLES>(

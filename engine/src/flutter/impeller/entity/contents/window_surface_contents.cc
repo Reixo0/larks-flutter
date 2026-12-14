@@ -134,7 +134,7 @@ bool WindowSurfaceContents::Render(const ContentContext& renderer,
   pass.SetPipeline(external
                        ? renderer.GetWindowSurfacePipeline(options)
                        : renderer.GetWindowSurfaceTexturePipeline(options));
-  pass.SetCommandLabel("Denial WindowSurface");
+  pass.SetCommandLabel("Larks WindowSurface");
   pass.SetCommandAuditCategory(CommandAuditCategory::kBackdropSurfaceComposite);
   auto& data = renderer.GetTransientsDataBuffer();
   pass.SetVertexBuffer(CreateVertexBuffer(vertices, data));

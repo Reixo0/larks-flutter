@@ -233,12 +233,12 @@ struct Settings {
   bool enable_impeller = false;
 #endif
 
-  // Denial's rotating direct-scanout atlas uses FBO 0 as an explicit
+  // Larks's rotating direct-scanout atlas uses FBO 0 as an explicit
   // no-target response when every atlas image is retained by KMS.
-  bool denial_gl_fbo_zero_is_no_target = false;
+  bool larks_gl_fbo_zero_is_no_target = false;
 
-  // Denial HDR: Impeller's offscreen targets default to half float.
-  bool denial_float_color = false;
+  // Larks HDR: Impeller's offscreen targets default to half float.
+  bool larks_float_color = false;
 
   bool enable_flutter_gpu = false;
 

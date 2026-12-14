@@ -130,7 +130,7 @@ struct LayerTreeTask {
   /// Texture IDs that requested this autonomous redraw. A missing value keeps
   /// Flutter's conservative behavior and damages every TextureLayer.
   std::optional<std::unordered_set<int64_t>> dirty_texture_ids;
-  /// Denial's physical-output configuration generation for a synthetic
+  /// Larks's physical-output configuration generation for a synthetic
   /// render-view task. The implicit Dart view leaves this unset.
   std::optional<uint64_t> render_output_configuration_generation;
 

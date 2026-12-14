@@ -238,7 +238,7 @@ class BackdropFilterEngineLayer extends _EngineLayerWrapper {
   BackdropFilterEngineLayer._(super.nativeLayer) : super._();
 }
 
-/// A retained Denial window material and its direct or composed input.
+/// A retained Larks window material and its direct or composed input.
 class WindowSurfaceEngineLayer extends _EngineLayerWrapper {
   WindowSurfaceEngineLayer._(super.nativeLayer) : super._();
 }
@@ -476,7 +476,7 @@ abstract class SceneBuilder {
     int? backdropId,
   });
 
-  /// Pushes a window rendered by Denial's dedicated Impeller GLES shader.
+  /// Pushes a window rendered by Larks's dedicated Impeller GLES shader.
   ///
   /// A non-negative [textureId] supplies a direct imported client texture;
   /// leave it at -1 to compose child layers into an input texture. Both input

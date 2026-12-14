@@ -27,9 +27,9 @@ class TransformLayer : public ContainerLayer {
   FML_DISALLOW_COPY_AND_ASSIGN(TransformLayer);
 };
 
-// Translates children by a fraction of the active Denial render output's
+// Translates children by a fraction of the active Larks render output's
 // logical size. Ordinary Flutter views, snapshots, and embedders use the
-// supplied fallback size, so the layer remains deterministic outside Denial's
+// supplied fallback size, so the layer remains deterministic outside Larks's
 // per-output raster traversal.
 class OutputRelativeTransformLayer : public ContainerLayer {
  public:

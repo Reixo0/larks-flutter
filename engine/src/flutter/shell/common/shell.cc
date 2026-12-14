@@ -1381,9 +1381,9 @@ void Shell::RenderOutputs(std::vector<int64_t> render_view_ids,
   FML_DCHECK(task_runners_.GetPlatformTaskRunner()->RunsTasksOnCurrentThread());
   FML_DCHECK(!render_view_ids.empty());
 
-  std::shared_ptr<DenialRenderTransaction> transaction;
+  std::shared_ptr<LarksRenderTransaction> transaction;
   if (on_complete) {
-    transaction = std::make_shared<DenialRenderTransaction>();
+    transaction = std::make_shared<LarksRenderTransaction>();
     transaction->render_view_ids = render_view_ids;
     transaction->texture_identifiers = texture_identifiers;
     transaction->on_begin = std::move(on_begin);
@@ -1397,7 +1397,7 @@ void Shell::RenderOutputs(std::vector<int64_t> render_view_ids,
         [engine = engine_->GetWeakPtr(),
          transaction = std::move(transaction)]() mutable {
           if (engine) {
-            engine->SetDenialRenderTransaction(std::move(transaction));
+            engine->SetLarksRenderTransaction(std::move(transaction));
           }
         });
     return;
@@ -1408,7 +1408,7 @@ void Shell::RenderOutputs(std::vector<int64_t> render_view_ids,
          render_view_ids = std::move(render_view_ids),
          texture_identifiers = std::move(texture_identifiers)]() mutable {
           if (rasterizer) {
-            rasterizer->PrepareDenialRenderOutputs(
+            rasterizer->PrepareLarksRenderOutputs(
                 std::move(render_view_ids), std::move(texture_identifiers));
           }
         });
@@ -1435,7 +1435,7 @@ void Shell::RenderOutputs(std::vector<int64_t> render_view_ids,
         const auto now = fml::TimePoint::Now();
         recorder->RecordBuildStart(now);
         recorder->RecordBuildEnd(now);
-        rasterizer->DrawDenialRenderOutputs(std::move(render_view_ids),
+        rasterizer->DrawLarksRenderOutputs(std::move(render_view_ids),
                                             std::move(texture_identifiers),
                                             std::move(recorder));
       });

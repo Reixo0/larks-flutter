@@ -147,8 +147,8 @@ TEST_F(TransformLayerTest, OutputRelativeTransformUsesActiveOutputSize) {
   layer->Add(mock_layer);
 
   const DlSize output_size(200, 600);
-  preroll_context()->denial_render_output_logical_size = output_size;
-  paint_context().denial_render_output_logical_size = output_size;
+  preroll_context()->larks_render_output_logical_size = output_size;
+  paint_context().larks_render_output_logical_size = output_size;
   const DlMatrix expected_transform = DlMatrix::MakeTranslation({50, -300});
   layer->Preroll(preroll_context());
 
@@ -527,7 +527,7 @@ TEST_F(TransformLayerLayerDiffTest,
   MockLayerTree empty(DlISize(500, 500));
   DiffContext first_context(tree1.size(), tree1.paint_region_map(),
                             empty.paint_region_map(), true, false);
-  first_context.set_denial_render_output_logical_size(DlSize(200, 300));
+  first_context.set_larks_render_output_logical_size(DlSize(200, 300));
   first_context.PushCullRect(DlRect::MakeSize(tree1.size()));
   tree1.root()->Diff(&first_context, empty.root());
   EXPECT_EQ(first_context.ComputeDamage(DlRegion()).frame_damage.bounds(),
@@ -542,7 +542,7 @@ TEST_F(TransformLayerLayerDiffTest,
 
   DiffContext second_context(tree2.size(), tree2.paint_region_map(),
                              tree1.paint_region_map(), true, false);
-  second_context.set_denial_render_output_logical_size(DlSize(200, 300));
+  second_context.set_larks_render_output_logical_size(DlSize(200, 300));
   second_context.PushCullRect(DlRect::MakeSize(tree2.size()));
   tree2.root()->Diff(&second_context, tree1.root());
   EXPECT_EQ(second_context.ComputeDamage(DlRegion()).frame_damage.bounds(),

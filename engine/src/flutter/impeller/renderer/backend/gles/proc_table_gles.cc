@@ -54,11 +54,11 @@ bool GLErrorIsFatal(GLenum value) {
   return false;
 }
 
-DenialSlowGLCallScope::DenialSlowGLCallScope(std::string_view name)
+LarksSlowGLCallScope::LarksSlowGLCallScope(std::string_view name)
     : name_(name),
       start_us_(fml::TimePoint::Now().ToEpochDelta().ToMicroseconds()) {}
 
-DenialSlowGLCallScope::~DenialSlowGLCallScope() {
+LarksSlowGLCallScope::~LarksSlowGLCallScope() {
   const int64_t elapsed_us =
       fml::TimePoint::Now().ToEpochDelta().ToMicroseconds() - start_us_;
   if (elapsed_us < 2000) {

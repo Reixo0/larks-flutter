@@ -19,8 +19,8 @@ import 'flutter_adapter_args.dart';
 import 'flutter_base_adapter.dart';
 
 @visibleForTesting
-bool isDenialRawEmbedderTool(String? customTool) {
-  return customTool == 'denial-flutter' || (customTool?.endsWith('/denial-flutter') ?? false);
+bool isLarksRawEmbedderTool(String? customTool) {
+  return customTool == 'larks-flutter' || (customTool?.endsWith('/larks-flutter') ?? false);
 }
 
 /// A DAP Debug Adapter for running and debugging Flutter applications.
@@ -102,16 +102,16 @@ class FlutterDebugAdapter extends FlutterBaseDebugAdapter with VmServiceInfoFile
   /// available.
   @override
   bool get enableDebugger =>
-      super.enableDebugger && !profileMode && !releaseMode && !_isDenialRawEmbedderAttach;
+      super.enableDebugger && !profileMode && !releaseMode && !_isLarksRawEmbedderAttach;
 
-  /// Pausing an attached Denial isolate freezes the complete interactive
+  /// Pausing an attached Larks isolate freezes the complete interactive
   /// desktop. Keep the supported raw-embedder workflow connected to Flutter's
   /// daemon and DevTools, but do not give DAP pause, stepping, or breakpoint
   /// control over the compositor shell.
-  bool get _isDenialRawEmbedderAttach {
+  bool get _isLarksRawEmbedderAttach {
     final DartCommonLaunchAttachRequestArguments currentArgs = args;
     return currentArgs is FlutterAttachRequestArguments &&
-        isDenialRawEmbedderTool(currentArgs.customTool);
+        isLarksRawEmbedderTool(currentArgs.customTool);
   }
 
   /// Whether the launch configuration arguments specify `--profile`.

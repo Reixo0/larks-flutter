@@ -63,10 +63,10 @@ enum class RasterDamagePolicy {
 enum class RasterPaintScope {
   // Preroll and Paint clipped to the repaint region.
   kDamage,
-  // Preroll and Paint the whole tree. Denial layered builds record complete
+  // Preroll and Paint the whole tree. Larks layered builds record complete
   // slices; the embedder clips their composition to the damage instead.
   kUnclipped,
-  // Damage only: a Denial recomposition paints nothing from the tree.
+  // Damage only: a Larks recomposition paints nothing from the tree.
   kNone,
 };
 

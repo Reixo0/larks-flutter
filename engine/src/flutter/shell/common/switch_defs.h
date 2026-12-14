@@ -251,12 +251,12 @@ DEF_SWITCH(EnableImpeller,
            "enable-impeller",
            "Enable the Impeller renderer on supported platforms. Ignored if "
            "Impeller is not supported on the platform.")
-DEF_SWITCH(DenialGLFBOZeroIsNoTarget,
-           "denial-gl-fbo-zero-is-no-target",
-           "Treat FBO 0 as an explicit no-target response for Denial's "
+DEF_SWITCH(LarksGLFBOZeroIsNoTarget,
+           "larks-gl-fbo-zero-is-no-target",
+           "Treat FBO 0 as an explicit no-target response for Larks's "
            "rotating direct-scanout atlas.")
-DEF_SWITCH(DenialFloatColor,
-           "denial-float-color",
+DEF_SWITCH(LarksFloatColor,
+           "larks-float-color",
            "Make Impeller's offscreen render targets half float so content "
            "brighter than SDR white survives layers and filters.")
 DEF_SWITCH(ImpellerBackend,

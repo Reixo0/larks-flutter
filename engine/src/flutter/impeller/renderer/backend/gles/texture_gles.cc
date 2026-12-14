@@ -15,7 +15,7 @@
 #include "impeller/base/validation.h"
 #include "impeller/core/formats.h"
 #include "impeller/core/texture_descriptor.h"
-#include "impeller/renderer/backend/gles/denial_resource_audit_gles.h"
+#include "impeller/renderer/backend/gles/larks_resource_audit_gles.h"
 #include "impeller/renderer/backend/gles/formats_gles.h"
 
 namespace impeller {
@@ -213,7 +213,7 @@ bool TextureGLES::IsValid() const {
 // |Texture|
 Scalar TextureGLES::GetYCoordScale() const {
   // Offscreen GLES passes are stored top-down by the backend's vertex-stage
-  // flip. A borrowed FBO is deliberately excluded from that flip, and Denial
+  // flip. A borrowed FBO is deliberately excluded from that flip, and Larks
   // exposes its borrowed color attachment for in-place backdrop reads.
   return is_texture_backed_fbo_ ? -1.0f : 1.0f;
 }
@@ -468,8 +468,8 @@ void TextureGLES::InitializeContentsIfNecessary() {
         return;
       }
       TRACE_EVENT0("impeller", "TexImage2DInitialization");
-      const DenialResourceAuditGLES audit(
-          DenialResourceAuditGLES::Stage::kTextureStorage,
+      const LarksResourceAuditGLES audit(
+          LarksResourceAuditGLES::Stage::kTextureStorage,
           static_cast<int>(desc.format), size.width, size.height);
       if (desc.type == TextureType::kTextureCube) {
         // Cubemap handles must be bound to GL_TEXTURE_CUBE_MAP and each face
@@ -522,8 +522,8 @@ void TextureGLES::InitializeContentsIfNecessary() {
       }
       gl.BindRenderbuffer(GL_RENDERBUFFER, handle.value());
       {
-        const DenialResourceAuditGLES audit(
-            DenialResourceAuditGLES::Stage::kRenderbufferStorage,
+        const LarksResourceAuditGLES audit(
+            LarksResourceAuditGLES::Stage::kRenderbufferStorage,
             static_cast<int>(GetTextureDescriptor().format), size.width,
             size.height);
         if (type_ == Type::kRenderBufferMultisampled) {

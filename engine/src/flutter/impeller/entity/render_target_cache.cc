@@ -60,8 +60,8 @@ size_t MotionRetentionBytes(const Context& context,
                             std::string_view label,
                             const RenderTarget& target) {
   return IsGlassTargetRetentionRequested() &&
-                 (label == "Denial pooled glass layer" ||
-                  label == "Denial pooled glass material") &&
+                 (label == "Larks pooled glass layer" ||
+                  label == "Larks pooled glass material") &&
                  context.GetBackendType() == Context::BackendType::kOpenGLES
              ? AttachmentBytes(target)
              : 0;
@@ -137,7 +137,7 @@ void RenderTargetCache::End() {
       retain.push_back(*td);
     }
   }
-  // Denial idle retention: the most recently used first, within its own
+  // Larks idle retention: the most recently used first, within its own
   // budget, so the targets of what was on screen a moment ago survive.
   std::sort(idle.begin(), idle.end(), [](const auto* a, const auto* b) {
     return a->last_used_us > b->last_used_us;

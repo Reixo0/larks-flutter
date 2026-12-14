@@ -56,7 +56,7 @@ std::optional<Snapshot> CopyGlassScene(const ContentContext& renderer,
     return std::nullopt;
   }
   auto target = renderer.MakeSubpass(
-      "Denial Glass Scene", ISize::Ceil(bounds.GetSize()), commands,
+      "Larks Glass Scene", ISize::Ceil(bounds.GetSize()), commands,
       [&](const ContentContext& context, RenderPass& pass) {
         Entity copy = Entity::FromSnapshot(scene, BlendMode::kSrc);
         copy.SetTransform(Matrix::MakeTranslation(-bounds.GetOrigin()) *
@@ -286,7 +286,7 @@ std::optional<Entity> GlassFilterContents::RenderFilter(
   material_coverage = material_draw->coverage;
 
   std::optional<Snapshot> scene_snapshot = inputs[0]->GetSnapshot(
-      "Denial Glass Scene", renderer, entity, material_coverage);
+      "Larks Glass Scene", renderer, entity, material_coverage);
   if (!scene_snapshot) {
     return std::nullopt;
   }
@@ -303,13 +303,13 @@ std::optional<Entity> GlassFilterContents::RenderFilter(
     frost_->SetResultIsTransient(true);
     blurred_snapshot = frost_->RenderToSnapshot(
         renderer, entity,
-        {.coverage_limit = material_coverage, .label = "Denial Glass Frost"});
+        {.coverage_limit = material_coverage, .label = "Larks Glass Frost"});
   } else {
     if (frost_) {
       // A direct material composites later, after other blurs.
       frost_->SetResultIsTransient(false);
     }
-    blurred_snapshot = inputs[1]->GetSnapshot("Denial Glass Frost", renderer,
+    blurred_snapshot = inputs[1]->GetSnapshot("Larks Glass Frost", renderer,
                                               entity, material_coverage);
   }
   if (!blurred_snapshot.has_value()) {
@@ -445,7 +445,7 @@ std::optional<Entity> GlassFilterContents::RenderFilter(
         auto options = OptionsFromPassAndEntity(pass, material_entity);
         options.primitive_type = PrimitiveType::kTriangleStrip;
         pass.SetPipeline(renderer.GetGlassPipeline(options));
-        pass.SetCommandLabel("Denial Glass Material");
+        pass.SetCommandLabel("Larks Glass Material");
         pass.SetVertexBuffer(CreateVertexBuffer(vertices, data));
         VS::BindFrameInfo(pass, data.EmplaceUniform(frame_info));
         FS::BindFragInfo(pass, data.EmplaceUniform(frag_info));
@@ -538,7 +538,7 @@ std::optional<Entity> GlassFilterContents::RenderFilter(
             return render_material(renderer, material_entity, pass);
           };
       fml::StatusOr<RenderTarget> sheet_target =
-          renderer.MakeSubpass("Denial Glass Material Sheet", sheet.value(),
+          renderer.MakeSubpass("Larks Glass Material Sheet", sheet.value(),
                                command_buffer, sheet_callback);
       if (!sheet_target.ok() || !renderer.GetContext()->EnqueueCommandBuffer(
                                     std::move(command_buffer))) {
@@ -569,8 +569,8 @@ std::optional<Entity> GlassFilterContents::RenderFilter(
     renderer.GetRenderTargetCache()->AllowLargerTargetForNextRequest();
   }
   fml::StatusOr<RenderTarget> render_target = renderer.MakeSubpass(
-      material_target_padding_enabled_ ? "Denial pooled glass material"
-                                       : "Denial Glass Material",
+      material_target_padding_enabled_ ? "Larks pooled glass material"
+                                       : "Larks Glass Material",
       target_size, command_buffer, callback,
       /*msaa_enabled=*/false, /*depth_stencil_enabled=*/false);
   if (!render_target.ok() ||

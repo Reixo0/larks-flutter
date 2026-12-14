@@ -20,7 +20,7 @@ class EmbedderExternalTextureGL : public flutter::Texture {
       std::unique_ptr<FlutterOpenGLTexture>(int64_t, size_t, size_t)>;
   using ExternalTextureGlStateCallback = std::function<bool(int64_t)>;
   using ExternalTexturePresentationCallback =
-      std::function<bool(int64_t, DenialFlutterExternalTexturePresentation*)>;
+      std::function<bool(int64_t, LarksFlutterExternalTexturePresentation*)>;
 
   EmbedderExternalTextureGL(
       int64_t texture_identifier,
@@ -60,7 +60,7 @@ class EmbedderExternalTextureGL : public flutter::Texture {
   const ExternalTextureGlStateCallback& external_texture_gl_state_callback_;
   sk_sp<DlImage> last_image_;
   ExternalTexturePresentationCallback presentation_callback_;
-  DenialFlutterExternalTexturePresentation presentation_ = {};
+  LarksFlutterExternalTexturePresentation presentation_ = {};
   DlRect background_sample_;
   DlRect bottom_background_sample_;
   // The row the bottom strip stretches down, across the visible source.

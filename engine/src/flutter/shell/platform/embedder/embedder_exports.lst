@@ -6,7 +6,7 @@
 
 {
   global:
-    DenialFlutter*;
+    LarksFlutter*;
     Flutter*;
     __Flutter*;
     kFlutter*;

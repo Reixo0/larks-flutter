@@ -85,31 +85,31 @@ class EmbedderExternalViewEmbedder final : public ExternalViewEmbedder {
   void SetSurfaceTransformationCallback(
       SurfaceTransformationCallback surface_transformation_callback);
 
-  /// Selects the persistent backing store for one synthetic Denial output
+  /// Selects the persistent backing store for one synthetic Larks output
   /// before layer-tree diffing. Buffer-age repair belongs to this exact FBO,
   /// so the rasterizer must know it before choosing the repaint region.
-  std::optional<PreparedRenderTarget> PrepareDenialRenderTarget(
+  std::optional<PreparedRenderTarget> PrepareLarksRenderTarget(
       int64_t flutter_view_id,
       GrDirectContext* context,
       const std::shared_ptr<impeller::AiksContext>& aiks_context,
       const std::shared_ptr<TextureRegistry>& texture_registry) override;
 
-  // Denial layered composition (docs/LAYERED_COMPOSITION.md in Denial).
-  // Always on for Denial output views (negative view ids): cuts
+  // Larks layered composition (docs/LAYERED_COMPOSITION.md in Larks).
+  // Always on for Larks output views (negative view ids): cuts
   // registered during Preroll split the frame into engine-rendered slices
   // that are retained as textures while their display lists are unchanged.
   // The scanout target then receives one composition of slices and cuts.
-  bool DenialLayeredComposition() const override;
-  int64_t DenialRegisterCut(std::unique_ptr<EmbeddedViewParams> params,
-                            DenialCutEntry entry) override;
+  bool LarksLayeredComposition() const override;
+  int64_t LarksRegisterCut(std::unique_ptr<EmbeddedViewParams> params,
+                            LarksCutEntry entry) override;
   // Only texture-only frames are layered: once a view has drawn the same tree
-  // for kDenialLayeredBuildStreak texture-only frames, one layered build
+  // for kLarksLayeredBuildStreak texture-only frames, one layered build
   // retains its entries, and the following texture-only frames recompose
   // them. Any other frame draws directly and drops the retained entries.
-  DenialOutputMode DenialBeginOutputFrame(int64_t flutter_view_id,
+  LarksOutputMode LarksBeginOutputFrame(int64_t flutter_view_id,
                                           const void* layer_tree,
                                           bool texture_only) override;
-  void DenialRecompose(
+  void LarksRecompose(
       int64_t flutter_view_id,
       const std::shared_ptr<impeller::AiksContext>& aiks_context,
       std::unique_ptr<SurfaceFrame> frame) override;
@@ -119,38 +119,38 @@ class EmbedderExternalViewEmbedder final : public ExternalViewEmbedder {
   // when the output uses it) are created per render. A slice renders into
   // the top-left corner, so storage is reused while the slice fits in at
   // most twice its area.
-  struct DenialSliceStorage {
+  struct LarksSliceStorage {
     DlISize size;
     std::shared_ptr<impeller::Texture> texture;
     sk_sp<DlImage> image;
   };
 
-  // One retained engine-rendered slice of a Denial output view. `rects` are
+  // One retained engine-rendered slice of a Larks output view. `rects` are
   // the parts of `bounds` the slice paints, which composition blits instead
   // of the whole bounds when they cover markedly less.
-  struct DenialSlice {
+  struct LarksSlice {
     sk_sp<DisplayList> display_list;
     DlIRect bounds;
     // The surface transformation the storage was rendered with.
     DlMatrix transformation;
     std::vector<DlIRect> rects;
-    DenialSliceStorage storage;
+    LarksSliceStorage storage;
   };
 
   // One entry of a layered build, in paint order: an engine slice (an index
   // into the view's slots) or a cut with its mutators.
-  struct DenialComposedEntry {
+  struct LarksComposedEntry {
     std::optional<size_t> slice;
-    DenialCutEntry cut;
+    LarksCutEntry cut;
     EmbeddedViewParams params;
   };
 
   // The slices of one output view, in entry order. `entries` are the last
   // layered build's, valid for recomposing `tree` at `frame_size` and
   // `transformation` while `tree` is set.
-  struct DenialViewSlices {
-    std::vector<DenialSlice> slots;
-    std::vector<DenialComposedEntry> entries;
+  struct LarksViewSlices {
+    std::vector<LarksSlice> slots;
+    std::vector<LarksComposedEntry> entries;
     const void* tree = nullptr;
     DlISize frame_size;
     DlMatrix transformation;
@@ -205,8 +205,8 @@ class EmbedderExternalViewEmbedder final : public ExternalViewEmbedder {
   std::optional<DlMatrix> GetRootCanvasToRenderTargetTransform() const override;
 
  private:
-  // The mode policy of DenialBeginOutputFrame.
-  DenialOutputMode DenialChooseOutputMode(int64_t flutter_view_id,
+  // The mode policy of LarksBeginOutputFrame.
+  LarksOutputMode LarksChooseOutputMode(int64_t flutter_view_id,
                                           const void* layer_tree,
                                           bool texture_only);
 
@@ -215,19 +215,19 @@ class EmbedderExternalViewEmbedder final : public ExternalViewEmbedder {
   const PresentCallback present_callback_;
   ExistingDamageCallback existing_damage_callback_;
   SurfaceTransformationCallback surface_transformation_callback_;
-  std::unique_ptr<EmbedderRenderTarget> pending_denial_render_target_;
+  std::unique_ptr<EmbedderRenderTarget> pending_larks_render_target_;
   int64_t pending_flutter_view_id_ = kFlutterImplicitViewId;
-  DenialOutputMode denial_output_mode_ = DenialOutputMode::kDirect;
-  const void* denial_frame_tree_ = nullptr;
-  int64_t denial_next_cut_ = 0;
-  std::unordered_map<int64_t, DenialCutEntry> denial_cuts_;
-  std::unordered_map<int64_t, DenialViewSlices> denial_slices_;
-  std::shared_ptr<TextureRegistry> denial_texture_registry_;
+  LarksOutputMode larks_output_mode_ = LarksOutputMode::kDirect;
+  const void* larks_frame_tree_ = nullptr;
+  int64_t larks_next_cut_ = 0;
+  std::unordered_map<int64_t, LarksCutEntry> larks_cuts_;
+  std::unordered_map<int64_t, LarksViewSlices> larks_slices_;
+  std::shared_ptr<TextureRegistry> larks_texture_registry_;
 
   // Per-view layered composition counters. Collected only when
-  // DENIAL_RENDER_AUDIT is on and logged once per second beside deniald's
+  // LARKS_RENDER_AUDIT is on and logged once per second beside larksd's
   // "Flutter per-output render audit".
-  struct DenialLayeredAudit {
+  struct LarksLayeredAudit {
     fml::TimePoint interval_start;
     // Frames by mode: drawn directly, layered builds, recompositions; and
     // builds whose tree registered no cuts.
@@ -268,27 +268,27 @@ class EmbedderExternalViewEmbedder final : public ExternalViewEmbedder {
     fml::TimeDelta recompose_time;
     fml::TimeDelta recompose_max;
   };
-  const bool denial_layered_audit_enabled_;
-  std::unordered_map<int64_t, DenialLayeredAudit> denial_layered_audits_;
+  const bool larks_layered_audit_enabled_;
+  std::unordered_map<int64_t, LarksLayeredAudit> larks_layered_audits_;
   // Returns the counters for the frame being submitted, logging and
   // restarting the interval first when a second has passed, or nullptr when
   // the audit is off.
-  DenialLayeredAudit* DenialLayeredAuditFrame(int64_t flutter_view_id);
+  LarksLayeredAudit* LarksLayeredAuditFrame(int64_t flutter_view_id);
 
-  void SubmitDenialLayered(
+  void SubmitLarksLayered(
       int64_t flutter_view_id,
       const std::shared_ptr<impeller::AiksContext>& aiks_context,
       std::unique_ptr<SurfaceFrame> frame);
   // Composes `view`'s entries onto the pending output target inside
   // `buffer_damage`, keeping the target's pixels outside it.
-  bool DenialComposeEntries(
-      const DenialViewSlices& view,
+  bool LarksComposeEntries(
+      const LarksViewSlices& view,
       const std::shared_ptr<impeller::AiksContext>& aiks_context,
       const std::optional<DlRegion>& buffer_damage,
-      DenialLayeredAudit* audit);
+      LarksLayeredAudit* audit);
   // Presents the pending output target, or skips the frame when it was not
   // composed, then submits `frame`.
-  void DenialPresentLayered(int64_t flutter_view_id,
+  void LarksPresentLayered(int64_t flutter_view_id,
                             bool composed,
                             std::unique_ptr<SurfaceFrame> frame);
   DlISize pending_frame_size_;

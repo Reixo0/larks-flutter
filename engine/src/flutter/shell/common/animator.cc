@@ -47,7 +47,7 @@ Animator::Animator(Delegate& delegate,
       // Secondary-only vsyncs never call BeginFrame or EndFrame. A ticket
       // still here was not transferred to a FrameItem and must be released
       // after this vsync's callbacks, rather than blocking future admission.
-      self->pending_denial_transaction_.reset();
+      self->pending_larks_transaction_.reset();
     }
   });
 }
@@ -66,9 +66,9 @@ void Animator::EnqueueTraceFlowId(uint64_t trace_flow_id) {
       });
 }
 
-void Animator::SetDenialRenderTransaction(
-    std::shared_ptr<DenialRenderTransaction> transaction) {
-  pending_denial_transaction_ = std::move(transaction);
+void Animator::SetLarksRenderTransaction(
+    std::shared_ptr<LarksRenderTransaction> transaction) {
+  pending_larks_transaction_ = std::move(transaction);
 }
 
 void Animator::BeginFrame(
@@ -78,7 +78,7 @@ void Animator::BeginFrame(
   // Clear layer trees rendered out of a frame. Only Animator::Render called
   // within a frame is used.
   layer_trees_tasks_.clear();
-  frame_denial_transaction_ = std::move(pending_denial_transaction_);
+  frame_larks_transaction_ = std::move(pending_larks_transaction_);
 
   frame_request_number_++;
 
@@ -155,7 +155,7 @@ void Animator::EndFrame() {
     layer_trees_tasks_.clear();
     auto item = std::make_unique<FrameItem>(std::move(layer_tree_task_list),
                                             std::move(frame_timings_recorder_));
-    item->denial_transaction = std::move(frame_denial_transaction_);
+    item->larks_transaction = std::move(frame_larks_transaction_);
     PipelineProduceResult result =
         producer_continuation_.Complete(std::move(item));
 
@@ -171,7 +171,7 @@ void Animator::EndFrame() {
   }
   // No layer tree (or a full pipeline) is a completed request too. No raster
   // marker or elapsed-time guess can safely infer this on another runner.
-  frame_denial_transaction_.reset();
+  frame_larks_transaction_.reset();
   frame_timings_recorder_ = nullptr;
 
   if (!frame_scheduled_ && has_rendered_) {
@@ -252,21 +252,21 @@ void Animator::DrawLastLayerTrees(
   const auto now = fml::TimePoint::Now();
   frame_timings_recorder->RecordBuildStart(now);
   frame_timings_recorder->RecordBuildEnd(now);
-  if (pending_denial_transaction_) {
+  if (pending_larks_transaction_) {
     // A cached-scene transaction still follows a real pipeline item, without
     // asking Dart to rebuild its scene just to acknowledge an output request.
     if (!producer_continuation_) {
       producer_continuation_ = layer_tree_pipeline_->Produce();
     }
     if (!producer_continuation_) {
-      pending_denial_transaction_.reset();
+      pending_larks_transaction_.reset();
       RequestFrame(false);
       return;
     }
     auto item = std::make_unique<FrameItem>(
         std::vector<std::unique_ptr<LayerTreeTask>>{},
         std::move(frame_timings_recorder));
-    item->denial_transaction = std::move(pending_denial_transaction_);
+    item->larks_transaction = std::move(pending_larks_transaction_);
     auto result = producer_continuation_.Complete(std::move(item));
     if (result.success && result.is_first_item) {
       delegate_.OnAnimatorDraw(layer_tree_pipeline_);

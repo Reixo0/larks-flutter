@@ -32,10 +32,10 @@ namespace flutter {
 
 static const auto kRootViewIdentifier = EmbedderExternalView::ViewIdentifier{};
 
-// Matches deniald's DENIAL_RENDER_AUDIT flag: the canonical name wins over
+// Matches larksd's LARKS_RENDER_AUDIT flag: the canonical name wins over
 // the legacy DENIA_ spelling; 1, true, yes or on, trimmed, any case.
-static bool DenialRenderAuditRequested() {
-  const char* value = std::getenv("DENIAL_RENDER_AUDIT");
+static bool LarksRenderAuditRequested() {
+  const char* value = std::getenv("LARKS_RENDER_AUDIT");
   if (value == nullptr) {
     value = std::getenv("DENIA_RENDER_AUDIT");
   }
@@ -55,13 +55,13 @@ static bool DenialRenderAuditRequested() {
 }
 
 // Cut identifiers never collide with Dart platform view identifiers.
-static constexpr int64_t kDenialCutBase = int64_t{1} << 40;
+static constexpr int64_t kLarksCutBase = int64_t{1} << 40;
 
 // Texture-only frames of one tree that are drawn directly before a layered
 // build. A build records and renders every changed slice, which only pays off
 // once the tree has stopped changing; a shorter streak would build between
 // the frames of an animation.
-static constexpr uint32_t kDenialLayeredBuildStreak = 4;
+static constexpr uint32_t kLarksLayeredBuildStreak = 4;
 
 EmbedderExternalViewEmbedder::EmbedderExternalViewEmbedder(
     bool avoid_backing_store_cache,
@@ -70,23 +70,23 @@ EmbedderExternalViewEmbedder::EmbedderExternalViewEmbedder(
     : avoid_backing_store_cache_(avoid_backing_store_cache),
       create_render_target_callback_(create_render_target_callback),
       present_callback_(present_callback),
-      denial_layered_audit_enabled_(DenialRenderAuditRequested()) {
+      larks_layered_audit_enabled_(LarksRenderAuditRequested()) {
   FML_DCHECK(create_render_target_callback_);
   FML_DCHECK(present_callback_);
 }
 
-bool EmbedderExternalViewEmbedder::DenialLayeredComposition() const {
-  return denial_output_mode_ == DenialOutputMode::kLayeredBuild;
+bool EmbedderExternalViewEmbedder::LarksLayeredComposition() const {
+  return larks_output_mode_ == LarksOutputMode::kLayeredBuild;
 }
 
-DenialOutputMode EmbedderExternalViewEmbedder::DenialBeginOutputFrame(
+LarksOutputMode EmbedderExternalViewEmbedder::LarksBeginOutputFrame(
     int64_t flutter_view_id,
     const void* layer_tree,
     bool texture_only) {
-  denial_frame_tree_ = layer_tree;
-  denial_output_mode_ =
-      DenialChooseOutputMode(flutter_view_id, layer_tree, texture_only);
-  if (denial_output_mode_ == DenialOutputMode::kDirect &&
+  larks_frame_tree_ = layer_tree;
+  larks_output_mode_ =
+      LarksChooseOutputMode(flutter_view_id, layer_tree, texture_only);
+  if (larks_output_mode_ == LarksOutputMode::kDirect &&
       flutter_view_id < kFlutterImplicitViewId) {
     // A direct frame paints only the root slice and presents the whole
     // target, so nothing asks for its paint region: record it without the
@@ -97,17 +97,17 @@ DenialOutputMode EmbedderExternalViewEmbedder::DenialBeginOutputFrame(
       root->second->RecordWithoutRegion();
     }
   }
-  return denial_output_mode_;
+  return larks_output_mode_;
 }
 
-DenialOutputMode EmbedderExternalViewEmbedder::DenialChooseOutputMode(
+LarksOutputMode EmbedderExternalViewEmbedder::LarksChooseOutputMode(
     int64_t flutter_view_id,
     const void* layer_tree,
     bool texture_only) {
   if (flutter_view_id >= kFlutterImplicitViewId) {
-    return DenialOutputMode::kDirect;
+    return LarksOutputMode::kDirect;
   }
-  auto& view = denial_slices_[flutter_view_id];
+  auto& view = larks_slices_[flutter_view_id];
   view.texture_only_streak = texture_only ? view.texture_only_streak + 1 : 0;
   if (!texture_only) {
     view.unlayered_tree = nullptr;
@@ -115,36 +115,36 @@ DenialOutputMode EmbedderExternalViewEmbedder::DenialChooseOutputMode(
   if (texture_only && view.tree == layer_tree &&
       view.frame_size == pending_frame_size_ &&
       view.transformation == pending_surface_transformation_) {
-    return DenialOutputMode::kRecompose;
+    return LarksOutputMode::kRecompose;
   }
   // Every other frame replaces the target's pixels without the entries, so
   // they no longer describe it.
   view.tree = nullptr;
   view.entries.clear();
   if (texture_only && layer_tree != view.unlayered_tree &&
-      view.texture_only_streak >= kDenialLayeredBuildStreak) {
-    return DenialOutputMode::kLayeredBuild;
+      view.texture_only_streak >= kLarksLayeredBuildStreak) {
+    return LarksOutputMode::kLayeredBuild;
   }
-  return DenialOutputMode::kDirect;
+  return LarksOutputMode::kDirect;
 }
 
-int64_t EmbedderExternalViewEmbedder::DenialRegisterCut(
+int64_t EmbedderExternalViewEmbedder::LarksRegisterCut(
     std::unique_ptr<EmbeddedViewParams> params,
-    DenialCutEntry entry) {
-  const int64_t cut_id = kDenialCutBase + denial_next_cut_++;
+    LarksCutEntry entry) {
+  const int64_t cut_id = kLarksCutBase + larks_next_cut_++;
   PrerollCompositeEmbeddedView(cut_id, std::move(params));
-  denial_cuts_.emplace(cut_id, std::move(entry));
+  larks_cuts_.emplace(cut_id, std::move(entry));
   return cut_id;
 }
 
-EmbedderExternalViewEmbedder::DenialLayeredAudit*
-EmbedderExternalViewEmbedder::DenialLayeredAuditFrame(int64_t flutter_view_id) {
-  if (!denial_layered_audit_enabled_) {
+EmbedderExternalViewEmbedder::LarksLayeredAudit*
+EmbedderExternalViewEmbedder::LarksLayeredAuditFrame(int64_t flutter_view_id) {
+  if (!larks_layered_audit_enabled_) {
     return nullptr;
   }
   const fml::TimePoint now = fml::TimePoint::Now();
-  auto [it, inserted] = denial_layered_audits_.try_emplace(flutter_view_id);
-  DenialLayeredAudit& audit = it->second;
+  auto [it, inserted] = larks_layered_audits_.try_emplace(flutter_view_id);
+  LarksLayeredAudit& audit = it->second;
   if (inserted) {
     audit.interval_start = now;
     return &audit;
@@ -157,8 +157,8 @@ EmbedderExternalViewEmbedder::DenialLayeredAuditFrame(int64_t flutter_view_id) {
   // to the next one. Retained storage is a gauge at its end.
   uint64_t retained_slices = 0;
   uint64_t retained_pixels = 0;
-  if (auto slices = denial_slices_.find(flutter_view_id);
-      slices != denial_slices_.end()) {
+  if (auto slices = larks_slices_.find(flutter_view_id);
+      slices != larks_slices_.end()) {
     for (const auto& slot : slices->second.slots) {
       if (slot.storage.image) {
         ++retained_slices;
@@ -170,7 +170,7 @@ EmbedderExternalViewEmbedder::DenialLayeredAuditFrame(int64_t flutter_view_id) {
   const uint64_t rendered =
       audit.rendered_new + audit.rendered_bounds + audit.rendered_content;
   FML_LOG(IMPORTANT)
-      << "Denial layered composition audit view=" << flutter_view_id
+      << "Larks layered composition audit view=" << flutter_view_id
       << " interval_ms=" << interval.ToMillisecondsF()
       << " direct_frames=" << audit.direct_frames
       << " layered_frames=" << audit.layered_frames
@@ -200,7 +200,7 @@ EmbedderExternalViewEmbedder::DenialLayeredAuditFrame(int64_t flutter_view_id) {
       << " compose_max_us=" << audit.compose_max.ToMicrosecondsF()
       << " recompose_total_us=" << audit.recompose_time.ToMicrosecondsF()
       << " recompose_max_us=" << audit.recompose_max.ToMicrosecondsF();
-  audit = DenialLayeredAudit{};
+  audit = LarksLayeredAudit{};
   audit.interval_start = now;
   return &audit;
 }
@@ -209,8 +209,8 @@ EmbedderExternalViewEmbedder::~EmbedderExternalViewEmbedder() = default;
 
 void EmbedderExternalViewEmbedder::CollectView(int64_t view_id) {
   render_target_caches_.erase(view_id);
-  denial_slices_.erase(view_id);
-  denial_layered_audits_.erase(view_id);
+  larks_slices_.erase(view_id);
+  larks_layered_audits_.erase(view_id);
 }
 
 void EmbedderExternalViewEmbedder::SetSurfaceTransformationCallback(
@@ -224,14 +224,14 @@ void EmbedderExternalViewEmbedder::SetExistingDamageCallback(
 }
 
 std::optional<ExternalViewEmbedder::PreparedRenderTarget>
-EmbedderExternalViewEmbedder::PrepareDenialRenderTarget(
+EmbedderExternalViewEmbedder::PrepareLarksRenderTarget(
     int64_t flutter_view_id,
     GrDirectContext* context,
     const std::shared_ptr<impeller::AiksContext>& aiks_context,
     const std::shared_ptr<TextureRegistry>& texture_registry) {
   FML_DCHECK(flutter_view_id < kFlutterImplicitViewId);
-  FML_DCHECK(!pending_denial_render_target_);
-  denial_texture_registry_ = texture_registry;
+  FML_DCHECK(!pending_larks_render_target_);
+  larks_texture_registry_ = texture_registry;
 
   FlutterBackingStoreConfig config = {};
   config.struct_size = sizeof(config);
@@ -251,7 +251,7 @@ EmbedderExternalViewEmbedder::PrepareDenialRenderTarget(
     existing_damage =
         existing_damage_callback_(backing_store->open_gl.framebuffer.name);
   }
-  pending_denial_render_target_ = std::move(target);
+  pending_larks_render_target_ = std::move(target);
   return PreparedRenderTarget{.existing_damage = std::move(existing_damage)};
 }
 
@@ -264,13 +264,13 @@ DlMatrix EmbedderExternalViewEmbedder::GetSurfaceTransformation() const {
 }
 
 void EmbedderExternalViewEmbedder::Reset() {
-  pending_denial_render_target_.reset();
+  pending_larks_render_target_.reset();
   pending_views_.clear();
   composition_order_.clear();
-  denial_cuts_.clear();
-  denial_next_cut_ = 0;
-  denial_output_mode_ = DenialOutputMode::kDirect;
-  denial_frame_tree_ = nullptr;
+  larks_cuts_.clear();
+  larks_next_cut_ = 0;
+  larks_output_mode_ = LarksOutputMode::kDirect;
+  larks_frame_tree_ = nullptr;
 }
 
 // |ExternalViewEmbedder|
@@ -301,7 +301,7 @@ void EmbedderExternalViewEmbedder::PrepareFlutterView(
   pending_frame_size_ = frame_size;
   pending_device_pixel_ratio_ = device_pixel_ratio;
   if (flutter_view_id < kFlutterImplicitViewId) {
-    // Denial reserves negative view IDs for physical render targets. OpenGL
+    // Larks reserves negative view IDs for physical render targets. OpenGL
     // backing stores have a bottom-left origin, so each target needs its own
     // height in the root flip instead of inheriting the implicit atlas height.
     pending_surface_transformation_ = DlMatrix(
@@ -787,18 +787,18 @@ void EmbedderExternalViewEmbedder::SubmitFlutterView(
     const std::shared_ptr<impeller::AiksContext>& aiks_context,
     std::unique_ptr<SurfaceFrame> frame) {
   if (flutter_view_id < kFlutterImplicitViewId &&
-      pending_denial_render_target_) {
+      pending_larks_render_target_) {
     if (composition_order_.size() > 1u) {
       // Cuts were registered: compose slices and cuts onto the scanout target.
-      SubmitDenialLayered(flutter_view_id, aiks_context, std::move(frame));
+      SubmitLarksLayered(flutter_view_id, aiks_context, std::move(frame));
       return;
     }
-    if (denial_output_mode_ == DenialOutputMode::kLayeredBuild) {
+    if (larks_output_mode_ == LarksOutputMode::kLayeredBuild) {
       // Nothing to layer: draw this tree directly until it changes.
-      denial_slices_[flutter_view_id].unlayered_tree = denial_frame_tree_;
+      larks_slices_[flutter_view_id].unlayered_tree = larks_frame_tree_;
     }
-    if (auto* audit = DenialLayeredAuditFrame(flutter_view_id)) {
-      if (denial_output_mode_ == DenialOutputMode::kLayeredBuild) {
+    if (auto* audit = LarksLayeredAuditFrame(flutter_view_id)) {
+      if (larks_output_mode_ == LarksOutputMode::kLayeredBuild) {
         ++audit->single_slice_frames;
       } else {
         ++audit->direct_frames;
@@ -813,9 +813,9 @@ void EmbedderExternalViewEmbedder::SubmitFlutterView(
         (!buffer_damage->isEmpty() && buffer_damage->isSimple() &&
          buffer_damage->bounds() == DlIRect::MakeSize(pending_frame_size_));
     if (!buffer_damage.has_value() || !buffer_damage->isEmpty()) {
-      if (!root->second->Render(*pending_denial_render_target_, full_repaint,
+      if (!root->second->Render(*pending_larks_render_target_, full_repaint,
                                 full_repaint)) {
-        pending_denial_render_target_.reset();
+        pending_larks_render_target_.reset();
         frame->Submit();
         return;
       }
@@ -833,14 +833,14 @@ void EmbedderExternalViewEmbedder::SubmitFlutterView(
     // The target keeps its previous pixels outside the damage, so all of it
     // is painted content; frame and buffer damage travel with the present.
     presented_layers.PushBackingStoreLayer(
-        pending_denial_render_target_->GetBackingStore(),
+        pending_larks_render_target_->GetBackingStore(),
         {DlIRect::MakeSize(pending_frame_size_)});
     presented_layers.InvokePresentCallback(flutter_view_id, present_callback_);
 
     // The embedder owns the FBO allocation. Releasing this temporary wrapper
     // only ends Flutter's borrow; the root frame then delivers the exact frame
     // and buffer damage through present-with-info.
-    pending_denial_render_target_.reset();
+    pending_larks_render_target_.reset();
     frame->Submit();
     return;
   }
@@ -944,7 +944,7 @@ void EmbedderExternalViewEmbedder::SubmitFlutterView(
   frame->Submit();
 }
 
-// Denial layered composition ------------------------------------------------
+// Larks layered composition ------------------------------------------------
 
 namespace {
 
@@ -953,7 +953,7 @@ namespace {
 // the inline paint. Opacity is folded into the entry's paint. The first
 // `applied` mutators are already on the canvas: those of an open material,
 // which the cuts it contains share as the bottom of their own stacks.
-void DenialReplayMutators(DlCanvas& canvas,
+void LarksReplayMutators(DlCanvas& canvas,
                           const MutatorsStack& mutators,
                           size_t applied,
                           DlPaint& paint) {
@@ -992,27 +992,27 @@ void DenialReplayMutators(DlCanvas& canvas,
 
 #ifdef IMPELLER_SUPPORTS_RENDERING
 // Slice storage extents are rounded up so small layout jitter fits.
-constexpr int32_t kDenialSliceGranularity = 64;
+constexpr int32_t kLarksSliceGranularity = 64;
 
-int32_t DenialRoundSliceExtent(int32_t extent) {
+int32_t LarksRoundSliceExtent(int32_t extent) {
   const int32_t rounded =
-      (extent + kDenialSliceGranularity - 1) / kDenialSliceGranularity;
-  return std::max(rounded, 1) * kDenialSliceGranularity;
+      (extent + kLarksSliceGranularity - 1) / kLarksSliceGranularity;
+  return std::max(rounded, 1) * kLarksSliceGranularity;
 }
 
 // Blitting a slice rect by rect pays per draw; the rects are worth it only
 // when few and markedly smaller than the bounds.
-constexpr size_t kDenialSliceRectLimit = 32;
-constexpr uint64_t kDenialSliceRectAreaPercent = 75;
+constexpr size_t kLarksSliceRectLimit = 32;
+constexpr uint64_t kLarksSliceRectAreaPercent = 75;
 
-uint64_t DenialSliceArea(const DlISize& size) {
+uint64_t LarksSliceArea(const DlISize& size) {
   return static_cast<uint64_t>(size.width) * static_cast<uint64_t>(size.height);
 }
 
 // The parts of `bounds` a slice paints: its region's disjoint rects, or the
 // bounds alone when the rects are too many or save too little. Rects must
 // stay disjoint, since an overlap would blend its pixels twice.
-void DenialSliceRects(const DlRegion& region,
+void LarksSliceRects(const DlRegion& region,
                       const DlIRect& bounds,
                       std::vector<DlIRect>& rects) {
   rects.clear();
@@ -1021,19 +1021,19 @@ void DenialSliceRects(const DlRegion& region,
     const auto clipped = rect.Intersection(bounds);
     if (clipped.has_value() && !clipped->IsEmpty()) {
       rects.push_back(*clipped);
-      area += DenialSliceArea(clipped->GetSize());
+      area += LarksSliceArea(clipped->GetSize());
     }
   }
-  if (rects.empty() || rects.size() > kDenialSliceRectLimit ||
+  if (rects.empty() || rects.size() > kLarksSliceRectLimit ||
       area * 100 >
-          DenialSliceArea(bounds.GetSize()) * kDenialSliceRectAreaPercent) {
+          LarksSliceArea(bounds.GetSize()) * kLarksSliceRectAreaPercent) {
     rects.assign(1, bounds);
   }
 }
 
 // Audit diagnostics: captures the nested display list of one
 // DrawDisplayList op.
-class DenialNestedCapture final : public virtual DlOpReceiver,
+class LarksNestedCapture final : public virtual DlOpReceiver,
                                   private IgnoreAttributeDispatchHelper,
                                   private IgnoreClipDispatchHelper,
                                   private IgnoreTransformDispatchHelper,
@@ -1048,7 +1048,7 @@ class DenialNestedCapture final : public virtual DlOpReceiver,
 
 // Lists the ops of `display_list` whose bounds cover at least `threshold`
 // pixels, descending into nested display lists up to `depth` levels.
-void DenialDescribeLargeOps(const sk_sp<DisplayList>& display_list,
+void LarksDescribeLargeOps(const sk_sp<DisplayList>& display_list,
                             uint64_t threshold,
                             int depth,
                             std::ostringstream& out) {
@@ -1070,12 +1070,12 @@ void DenialDescribeLargeOps(const sk_sp<DisplayList>& display_list,
         << "x" << leaf.GetHeight();
     ++shown;
     if (type == DisplayListOpType::kDrawDisplayList && depth > 0) {
-      DenialNestedCapture capture;
+      LarksNestedCapture capture;
       display_list->Dispatch(capture, id);
       if (capture.nested) {
         out << " {ops=" << capture.nested->op_count(true)
             << " unbounded=" << capture.nested->root_is_unbounded();
-        DenialDescribeLargeOps(capture.nested, threshold, depth - 1, out);
+        LarksDescribeLargeOps(capture.nested, threshold, depth - 1, out);
         out << " }";
       }
     }
@@ -1084,17 +1084,17 @@ void DenialDescribeLargeOps(const sk_sp<DisplayList>& display_list,
 
 // Storage suits a slice when the slice fits and the storage is at most twice
 // its area, since every re-render clears the whole storage.
-bool DenialStorageSuits(
-    const EmbedderExternalViewEmbedder::DenialSliceStorage& storage,
+bool LarksStorageSuits(
+    const EmbedderExternalViewEmbedder::LarksSliceStorage& storage,
     const DlISize& needed) {
   return storage.image && storage.size.width >= needed.width &&
          storage.size.height >= needed.height &&
-         DenialSliceArea(storage.size) <= 2 * DenialSliceArea(needed);
+         LarksSliceArea(storage.size) <= 2 * LarksSliceArea(needed);
 }
 
 // The retained part of a slice: its sampled color texture.
-std::optional<EmbedderExternalViewEmbedder::DenialSliceStorage>
-DenialCreateSliceStorage(const std::shared_ptr<impeller::Context>& context,
+std::optional<EmbedderExternalViewEmbedder::LarksSliceStorage>
+LarksCreateSliceStorage(const std::shared_ptr<impeller::Context>& context,
                          const DlISize& size) {
   impeller::TextureDescriptor descriptor;
   descriptor.storage_mode = impeller::StorageMode::kDevicePrivate;
@@ -1105,11 +1105,11 @@ DenialCreateSliceStorage(const std::shared_ptr<impeller::Context>& context,
                      impeller::TextureUsage::kShaderRead;
   auto texture = context->GetResourceAllocator()->CreateTexture(descriptor);
   if (!texture) {
-    FML_LOG(ERROR) << "Denial slice allocation failed";
+    FML_LOG(ERROR) << "Larks slice allocation failed";
     return std::nullopt;
   }
-  texture->SetLabel("Denial slice");
-  EmbedderExternalViewEmbedder::DenialSliceStorage storage;
+  texture->SetLabel("Larks slice");
+  EmbedderExternalViewEmbedder::LarksSliceStorage storage;
   storage.size = size;
   storage.texture = texture;
   storage.image =
@@ -1121,21 +1121,21 @@ DenialCreateSliceStorage(const std::shared_ptr<impeller::Context>& context,
 // smallest suitable storage another slice released earlier in this build
 // (`pool`), and only then allocates exactly `needed`. Storage it replaces
 // goes to `pool` for the build's later slices; the build frees the rest.
-bool DenialPrepareSliceStorage(
+bool LarksPrepareSliceStorage(
     const std::shared_ptr<impeller::Context>& context,
-    std::vector<EmbedderExternalViewEmbedder::DenialSliceStorage>& pool,
-    EmbedderExternalViewEmbedder::DenialSliceStorage& storage,
+    std::vector<EmbedderExternalViewEmbedder::LarksSliceStorage>& pool,
+    EmbedderExternalViewEmbedder::LarksSliceStorage& storage,
     const DlISize& needed,
     uint64_t& allocations,
     uint64_t& pool_reuses) {
-  if (DenialStorageSuits(storage, needed)) {
+  if (LarksStorageSuits(storage, needed)) {
     return true;
   }
   auto best = pool.end();
   for (auto it = pool.begin(); it != pool.end(); ++it) {
-    if (DenialStorageSuits(*it, needed) &&
+    if (LarksStorageSuits(*it, needed) &&
         (best == pool.end() ||
-         DenialSliceArea(it->size) < DenialSliceArea(best->size))) {
+         LarksSliceArea(it->size) < LarksSliceArea(best->size))) {
       best = it;
     }
   }
@@ -1147,7 +1147,7 @@ bool DenialPrepareSliceStorage(
     ++pool_reuses;
     return true;
   }
-  auto created = DenialCreateSliceStorage(context, needed);
+  auto created = LarksCreateSliceStorage(context, needed);
   if (!created.has_value()) {
     return false;
   }
@@ -1161,7 +1161,7 @@ bool DenialPrepareSliceStorage(
 
 // A rect of the frame's top-left space in target pixels. Output views flip
 // into the backing store's bottom-left origin (see PrepareFlutterView).
-DlIRect DenialTargetRect(const DlIRect& rect, const DlMatrix& transformation) {
+DlIRect LarksTargetRect(const DlIRect& rect, const DlMatrix& transformation) {
   return DlIRect::RoundOut(
       DlRect::Make(rect).TransformAndClipBounds(transformation));
 }
@@ -1172,10 +1172,10 @@ DlIRect DenialTargetRect(const DlIRect& rect, const DlMatrix& transformation) {
 // pooled ones, so slice targets are built directly on the allocator around
 // the retained texture. Depth/stencil and MSAA color are transient: the
 // allocator creates them for this render and they go with the target.
-bool DenialRenderSlice(
+bool LarksRenderSlice(
     impeller::ContentContext& content_context,
     const std::shared_ptr<impeller::Context>& context,
-    const EmbedderExternalViewEmbedder::DenialSliceStorage& storage,
+    const EmbedderExternalViewEmbedder::LarksSliceStorage& storage,
     bool msaa,
     const DlIRect& bounds,
     const DlISize& needed,
@@ -1186,7 +1186,7 @@ bool DenialRenderSlice(
   impeller::RenderTarget target;
   if (msaa) {
     target = allocator.CreateOffscreenMSAA(
-        *context, texture_size, /*mip_count=*/1, "Denial slice",
+        *context, texture_size, /*mip_count=*/1, "Larks slice",
         impeller::RenderTarget::AttachmentConfigMSAA{
             .storage_mode = impeller::StorageMode::kDeviceTransient,
             .resolve_storage_mode = impeller::StorageMode::kDevicePrivate,
@@ -1197,7 +1197,7 @@ bool DenialRenderSlice(
         /*existing_color_msaa_texture=*/nullptr, storage.texture);
   } else {
     target = allocator.CreateOffscreen(
-        *context, texture_size, /*mip_count=*/1, "Denial slice",
+        *context, texture_size, /*mip_count=*/1, "Larks slice",
         impeller::RenderTarget::AttachmentConfig{
             .storage_mode = impeller::StorageMode::kDevicePrivate,
             .load_action = impeller::LoadAction::kClear,
@@ -1207,13 +1207,13 @@ bool DenialRenderSlice(
         storage.texture);
   }
   if (!target.IsValid()) {
-    FML_LOG(ERROR) << "Denial slice render target is invalid";
+    FML_LOG(ERROR) << "Larks slice render target is invalid";
     return false;
   }
   // Render in target pixels, as the direct path does. Glyphs snap to whole
   // pixels, and the flip rounds a glyph on a half pixel the other way, so an
   // unflipped slice moved such text by a row against direct frames.
-  const DlIRect pixels = DenialTargetRect(bounds, transformation);
+  const DlIRect pixels = LarksTargetRect(bounds, transformation);
   DisplayListBuilder builder(DlRect::MakeSize(DlSize(needed)));
   builder.Translate(-pixels.GetLeft(), -pixels.GetTop());
   builder.Transform(transformation);
@@ -1228,13 +1228,13 @@ bool DenialRenderSlice(
 // `open_materials` holds the mutator depth of each open material, innermost
 // last. A cut inside a material composes into its save layer, where the
 // material's mutators are still applied.
-void DenialComposeCut(DlCanvas& canvas,
+void LarksComposeCut(DlCanvas& canvas,
                       const EmbeddedViewParams& params,
-                      const DenialCutEntry& entry,
+                      const LarksCutEntry& entry,
                       impeller::AiksContext* aiks_context,
                       TextureRegistry* registry,
                       std::vector<size_t>& open_materials) {
-  if (entry.kind == DenialCutEntry::Kind::kMaterialEnd) {
+  if (entry.kind == LarksCutEntry::Kind::kMaterialEnd) {
     if (!open_materials.empty()) {
       open_materials.pop_back();
       canvas.Restore();  // The material's save layer.
@@ -1244,7 +1244,7 @@ void DenialComposeCut(DlCanvas& canvas,
   }
   canvas.Save();
   DlPaint paint;
-  DenialReplayMutators(canvas, params.mutatorsStack(),
+  LarksReplayMutators(canvas, params.mutatorsStack(),
                        open_materials.empty() ? 0 : open_materials.back(),
                        paint);
   // Read now: a recomposition's damage pass may have invalidated the cache.
@@ -1252,7 +1252,7 @@ void DenialComposeCut(DlCanvas& canvas,
       entry.backdrop_cache ? std::make_optional(entry.backdrop_cache->token())
                            : entry.backdrop_id;
   switch (entry.kind) {
-    case DenialCutEntry::Kind::kWindowSurface: {
+    case LarksCutEntry::Kind::kWindowSurface: {
       auto texture =
           registry ? registry->GetTexture(entry.texture_id) : nullptr;
       if (texture) {
@@ -1271,7 +1271,7 @@ void DenialComposeCut(DlCanvas& canvas,
       }
       break;
     }
-    case DenialCutEntry::Kind::kTexture: {
+    case LarksCutEntry::Kind::kTexture: {
       auto texture =
           registry ? registry->GetTexture(entry.texture_id) : nullptr;
       if (texture) {
@@ -1283,7 +1283,7 @@ void DenialComposeCut(DlCanvas& canvas,
       }
       break;
     }
-    case DenialCutEntry::Kind::kMaterialBegin: {
+    case LarksCutEntry::Kind::kMaterialBegin: {
       paint.setBlendMode(entry.blend_mode);
       canvas.SaveLayer(entry.bounds, &paint, entry.filter.get(),
                        backdrop_token);
@@ -1294,7 +1294,7 @@ void DenialComposeCut(DlCanvas& canvas,
       // Closed, with the mutator save, by the matching kMaterialEnd.
       return;
     }
-    case DenialCutEntry::Kind::kMaterialEnd:
+    case LarksCutEntry::Kind::kMaterialEnd:
       break;
   }
   canvas.Restore();
@@ -1303,31 +1303,31 @@ void DenialComposeCut(DlCanvas& canvas,
 
 }  // namespace
 
-void EmbedderExternalViewEmbedder::SubmitDenialLayered(
+void EmbedderExternalViewEmbedder::SubmitLarksLayered(
     int64_t flutter_view_id,
     const std::shared_ptr<impeller::AiksContext>& aiks_context,
     std::unique_ptr<SurfaceFrame> frame) {
-  DenialLayeredAudit* audit = DenialLayeredAuditFrame(flutter_view_id);
+  LarksLayeredAudit* audit = LarksLayeredAuditFrame(flutter_view_id);
   const fml::TimePoint compose_start =
       audit ? fml::TimePoint::Now() : fml::TimePoint();
   if (audit) {
     ++audit->layered_frames;
     uint64_t cuts = 0;
-    for (const auto& [cut_id, entry] : denial_cuts_) {
+    for (const auto& [cut_id, entry] : larks_cuts_) {
       switch (entry.kind) {
-        case DenialCutEntry::Kind::kWindowSurface:
+        case LarksCutEntry::Kind::kWindowSurface:
           ++audit->window_cuts;
           ++cuts;
           break;
-        case DenialCutEntry::Kind::kMaterialBegin:
+        case LarksCutEntry::Kind::kMaterialBegin:
           ++audit->material_cuts;
           ++cuts;
           break;
-        case DenialCutEntry::Kind::kTexture:
+        case LarksCutEntry::Kind::kTexture:
           ++audit->texture_cuts;
           ++cuts;
           break;
-        case DenialCutEntry::Kind::kMaterialEnd:
+        case LarksCutEntry::Kind::kMaterialEnd:
           break;
       }
     }
@@ -1335,23 +1335,23 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
   }
   bool composed = false;
 #ifdef IMPELLER_SUPPORTS_RENDERING
-  if (pending_denial_render_target_->GetImpellerRenderTarget() &&
+  if (pending_larks_render_target_->GetImpellerRenderTarget() &&
       aiks_context) {
     auto& content_context = aiks_context->GetContentContext();
     const auto context = aiks_context->GetContext();
-    auto& view_slices = denial_slices_[flutter_view_id];
+    auto& view_slices = larks_slices_[flutter_view_id];
     auto& slices = view_slices.slots;
     auto& entries = view_slices.entries;
     entries.clear();
     const DlIRect frame_rect = DlIRect::MakeSize(pending_frame_size_);
     // Slices stand in for parts of the output's root pass.
-    const bool msaa = pending_denial_render_target_->GetImpellerRenderTarget()
+    const bool msaa = pending_larks_render_target_->GetImpellerRenderTarget()
                               ->GetColorAttachment(0)
                               .texture->GetTextureDescriptor()
                               .sample_count != impeller::SampleCount::kCount1 &&
                       context->GetCapabilities()->SupportsOffscreenMSAA();
     // Storage that slices of this build released, for its later slices.
-    std::vector<DenialSliceStorage> pool;
+    std::vector<LarksSliceStorage> pool;
     // The repaint bounds describe the output's damage clip; slices render
     // in full into their own targets.
     const auto repaint_bounds = content_context.GetFrameRepaintBounds();
@@ -1361,8 +1361,8 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
     for (const auto& view_id : composition_order_) {
       auto& view = pending_views_[view_id];
       if (view_id.platform_view_id.has_value()) {
-        auto cut = denial_cuts_.find(view_id.platform_view_id.value());
-        if (cut != denial_cuts_.end() && view->GetEmbeddedViewParams()) {
+        auto cut = larks_cuts_.find(view_id.platform_view_id.value());
+        if (cut != larks_cuts_.end() && view->GetEmbeddedViewParams()) {
           entries.push_back({.slice = std::nullopt,
                              .cut = std::move(cut->second),
                              .params = *view->GetEmbeddedViewParams()});
@@ -1378,10 +1378,10 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
       if (slices.size() <= slice_index) {
         slices.resize(slice_index + 1);
       }
-      DenialSlice& slot = slices[slice_index];
+      LarksSlice& slot = slices[slice_index];
       entries.push_back({.slice = slice_index});
       ++slice_index;
-      DenialSliceRects(view->GetDlRegion(), *bounds, slot.rects);
+      LarksSliceRects(view->GetDlRegion(), *bounds, slot.rects);
       const sk_sp<DisplayList>& display_list = view->GetDisplayList();
       if (audit) {
         // Which ops make a slice's paint region large: a slice blitted by
@@ -1389,14 +1389,14 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
         const auto& region = view->GetDlRegion();
         uint64_t region_area = 0;
         for (const DlIRect& rect : region.getRects()) {
-          region_area += DenialSliceArea(rect.GetSize());
+          region_area += LarksSliceArea(rect.GetSize());
         }
         std::ostringstream large;
-        DenialDescribeLargeOps(display_list,
-                               DenialSliceArea(pending_frame_size_) / 8,
+        LarksDescribeLargeOps(display_list,
+                               LarksSliceArea(pending_frame_size_) / 8,
                                /*depth=*/3, large);
         FML_LOG(IMPORTANT)
-            << "Denial layered slice view=" << flutter_view_id
+            << "Larks layered slice view=" << flutter_view_id
             << " index=" << slice_index - 1 << " after_cut="
             << (entries.size() > 1 &&
                         !entries[entries.size() - 2].slice.has_value()
@@ -1430,16 +1430,16 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
       }
       const fml::TimePoint render_start =
           audit ? fml::TimePoint::Now() : fml::TimePoint();
-      const DlISize needed(DenialRoundSliceExtent(bounds->GetWidth()),
-                           DenialRoundSliceExtent(bounds->GetHeight()));
+      const DlISize needed(LarksRoundSliceExtent(bounds->GetWidth()),
+                           LarksRoundSliceExtent(bounds->GetHeight()));
       uint64_t allocations = 0;
       uint64_t pool_reuses = 0;
       // The slot's content is replaced either way; drop it first so a
       // failure never leaves stale content marked reusable.
       slot.display_list.reset();
-      if (!DenialPrepareSliceStorage(context, pool, slot.storage, needed,
+      if (!LarksPrepareSliceStorage(context, pool, slot.storage, needed,
                                      allocations, pool_reuses) ||
-          !DenialRenderSlice(content_context, context, slot.storage, msaa,
+          !LarksRenderSlice(content_context, context, slot.storage, msaa,
                              *bounds, needed, pending_surface_transformation_,
                              display_list)) {
         composed = false;
@@ -1448,8 +1448,8 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
       if (audit) {
         audit->slice_render_time =
             audit->slice_render_time + (fml::TimePoint::Now() - render_start);
-        audit->rendered_pixels += DenialSliceArea(slot.storage.size);
-        audit->rendered_slice_pixels += DenialSliceArea(needed);
+        audit->rendered_pixels += LarksSliceArea(slot.storage.size);
+        audit->rendered_slice_pixels += LarksSliceArea(needed);
         audit->slice_allocations += allocations;
         audit->slice_pool_reuses += pool_reuses;
       }
@@ -1468,10 +1468,10 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
           std::max(audit->max_slices, static_cast<uint64_t>(slice_index));
     }
     composed = composed &&
-               DenialComposeEntries(view_slices, aiks_context,
+               LarksComposeEntries(view_slices, aiks_context,
                                     frame->submit_info().buffer_damage, audit);
     if (composed) {
-      view_slices.tree = denial_frame_tree_;
+      view_slices.tree = larks_frame_tree_;
       view_slices.frame_size = pending_frame_size_;
       view_slices.transformation = pending_surface_transformation_;
     } else {
@@ -1481,7 +1481,7 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
 #endif  // IMPELLER_SUPPORTS_RENDERING
   if (audit) {
     // CPU time to render changed slices and encode the composition, before
-    // the present callback hands the target to deniald.
+    // the present callback hands the target to larksd.
     const fml::TimeDelta elapsed = fml::TimePoint::Now() - compose_start;
     audit->compose_time = audit->compose_time + elapsed;
     audit->compose_max = std::max(audit->compose_max, elapsed);
@@ -1489,24 +1489,24 @@ void EmbedderExternalViewEmbedder::SubmitDenialLayered(
       ++audit->failed_frames;
     }
   }
-  DenialPresentLayered(flutter_view_id, composed, std::move(frame));
+  LarksPresentLayered(flutter_view_id, composed, std::move(frame));
 }
 
-void EmbedderExternalViewEmbedder::DenialRecompose(
+void EmbedderExternalViewEmbedder::LarksRecompose(
     int64_t flutter_view_id,
     const std::shared_ptr<impeller::AiksContext>& aiks_context,
     std::unique_ptr<SurfaceFrame> frame) {
-  DenialLayeredAudit* audit = DenialLayeredAuditFrame(flutter_view_id);
+  LarksLayeredAudit* audit = LarksLayeredAuditFrame(flutter_view_id);
   const fml::TimePoint start = audit ? fml::TimePoint::Now() : fml::TimePoint();
   bool composed = false;
-  auto view = denial_slices_.find(flutter_view_id);
+  auto view = larks_slices_.find(flutter_view_id);
 #ifdef IMPELLER_SUPPORTS_RENDERING
-  if (view != denial_slices_.end() && pending_denial_render_target_) {
-    composed = DenialComposeEntries(view->second, aiks_context,
+  if (view != larks_slices_.end() && pending_larks_render_target_) {
+    composed = LarksComposeEntries(view->second, aiks_context,
                                     frame->submit_info().buffer_damage, audit);
   }
 #endif  // IMPELLER_SUPPORTS_RENDERING
-  if (!composed && view != denial_slices_.end()) {
+  if (!composed && view != larks_slices_.end()) {
     view->second.tree = nullptr;
     view->second.entries.clear();
   }
@@ -1519,17 +1519,17 @@ void EmbedderExternalViewEmbedder::DenialRecompose(
       ++audit->failed_frames;
     }
   }
-  DenialPresentLayered(flutter_view_id, composed, std::move(frame));
+  LarksPresentLayered(flutter_view_id, composed, std::move(frame));
 }
 
-bool EmbedderExternalViewEmbedder::DenialComposeEntries(
-    const DenialViewSlices& view,
+bool EmbedderExternalViewEmbedder::LarksComposeEntries(
+    const LarksViewSlices& view,
     const std::shared_ptr<impeller::AiksContext>& aiks_context,
     const std::optional<DlRegion>& buffer_damage,
-    DenialLayeredAudit* audit) {
+    LarksLayeredAudit* audit) {
 #ifdef IMPELLER_SUPPORTS_RENDERING
   auto* impeller_target =
-      pending_denial_render_target_->GetImpellerRenderTarget();
+      pending_larks_render_target_->GetImpellerRenderTarget();
   if (!impeller_target || !aiks_context) {
     return false;
   }
@@ -1544,10 +1544,10 @@ bool EmbedderExternalViewEmbedder::DenialComposeEntries(
   }
   if (audit) {
     if (full_repaint) {
-      audit->composed_pixels += DenialSliceArea(pending_frame_size_);
+      audit->composed_pixels += LarksSliceArea(pending_frame_size_);
     } else {
       for (const DlIRect& rect : buffer_damage->getRects()) {
-        audit->composed_pixels += DenialSliceArea(rect.GetSize());
+        audit->composed_pixels += LarksSliceArea(rect.GetSize());
       }
     }
   }
@@ -1572,23 +1572,23 @@ bool EmbedderExternalViewEmbedder::DenialComposeEntries(
   std::vector<size_t> open_materials;
   for (const auto& entry : view.entries) {
     if (!entry.slice.has_value()) {
-      DenialComposeCut(composition, entry.params, entry.cut, aiks_context.get(),
-                       denial_texture_registry_.get(), open_materials);
+      LarksComposeCut(composition, entry.params, entry.cut, aiks_context.get(),
+                       larks_texture_registry_.get(), open_materials);
       continue;
     }
-    const DenialSlice& slot = view.slots[entry.slice.value()];
-    // Slices hold target pixels (DenialRenderSlice). Inside an open material
+    const LarksSlice& slot = view.slots[entry.slice.value()];
+    // Slices hold target pixels (LarksRenderSlice). Inside an open material
     // the replayed mutators are active, so copy them in target space.
     composition.Save();
     composition.TransformReset();
     const DlIRect slice_target =
-        DenialTargetRect(slot.bounds, slot.transformation);
+        LarksTargetRect(slot.bounds, slot.transformation);
     // Pixels outside the slice's paint region are transparent; skip them.
     for (const DlIRect& rect : slot.rects) {
       if (audit) {
-        audit->slice_blit_pixels += DenialSliceArea(rect.GetSize());
+        audit->slice_blit_pixels += LarksSliceArea(rect.GetSize());
       }
-      const DlIRect target = DenialTargetRect(rect, slot.transformation);
+      const DlIRect target = LarksTargetRect(rect, slot.transformation);
       composition.DrawImageRect(
           slot.storage.image,
           DlRect::Make(
@@ -1616,13 +1616,13 @@ bool EmbedderExternalViewEmbedder::DenialComposeEntries(
 #endif  // IMPELLER_SUPPORTS_RENDERING
 }
 
-void EmbedderExternalViewEmbedder::DenialPresentLayered(
+void EmbedderExternalViewEmbedder::LarksPresentLayered(
     int64_t flutter_view_id,
     bool composed,
     std::unique_ptr<SurfaceFrame> frame) {
   if (!composed) {
-    FML_LOG(ERROR) << "Denial layered composition failed; frame skipped";
-    pending_denial_render_target_.reset();
+    FML_LOG(ERROR) << "Larks layered composition failed; frame skipped";
+    pending_larks_render_target_.reset();
     frame->Submit();
     return;
   }
@@ -1637,10 +1637,10 @@ void EmbedderExternalViewEmbedder::DenialPresentLayered(
       pending_frame_size_, pending_device_pixel_ratio_,
       pending_surface_transformation_, presentation_time);
   presented_layers.PushBackingStoreLayer(
-      pending_denial_render_target_->GetBackingStore(),
+      pending_larks_render_target_->GetBackingStore(),
       {DlIRect::MakeSize(pending_frame_size_)});
   presented_layers.InvokePresentCallback(flutter_view_id, present_callback_);
-  pending_denial_render_target_.reset();
+  pending_larks_render_target_.reset();
   frame->Submit();
 }
 

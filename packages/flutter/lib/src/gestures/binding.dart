@@ -217,7 +217,7 @@ class _Resampler {
 
 // The default sampling offset.
 //
-// Denial targets run the touch UI at 120Hz with engine-clock pointer
+// Larks targets run the touch UI at 120Hz with engine-clock pointer
 // timestamps. Use a sub-half-frame offset to smooth minor delivery jitter
 // without adding a full 120Hz frame of latency.
 const Duration _defaultSamplingOffset = Duration(milliseconds: -3);

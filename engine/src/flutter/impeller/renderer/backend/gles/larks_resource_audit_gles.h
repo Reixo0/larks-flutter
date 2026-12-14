@@ -2,8 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_DENIAL_RESOURCE_AUDIT_GLES_H_
-#define FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_DENIAL_RESOURCE_AUDIT_GLES_H_
+#ifndef FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_LARKS_RESOURCE_AUDIT_GLES_H_
+#define FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_LARKS_RESOURCE_AUDIT_GLES_H_
 
 #include <array>
 #include <atomic>
@@ -18,7 +18,7 @@ namespace impeller {
 
 // Worker-only CPU diagnostics. No queries, fences, waits or trace recording.
 // The disabled path does not read the clock. Output is bounded per process.
-class DenialResourceAuditGLES {
+class LarksResourceAuditGLES {
  public:
   enum class Stage {
     kCreateHandle,
@@ -29,7 +29,7 @@ class DenialResourceAuditGLES {
     kCount,
   };
 
-  explicit DenialResourceAuditGLES(Stage stage,
+  explicit LarksResourceAuditGLES(Stage stage,
                                    int kind = 0,
                                    int64_t width = 0,
                                    int64_t height = 0)
@@ -43,7 +43,7 @@ class DenialResourceAuditGLES {
     }
   }
 
-  ~DenialResourceAuditGLES() {
+  ~LarksResourceAuditGLES() {
     if (start_us_ == 0) {
       return;
     }
@@ -102,4 +102,4 @@ class DenialResourceAuditGLES {
 
 }  // namespace impeller
 
-#endif  // FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_DENIAL_RESOURCE_AUDIT_GLES_H_
+#endif  // FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_LARKS_RESOURCE_AUDIT_GLES_H_

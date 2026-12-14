@@ -240,7 +240,7 @@ bool BackdropSurfaceContents::Render(const ContentContext& renderer,
     pass.SetPipeline(
         renderer.GetBackdropSurfaceCompositeTexturePipeline(options));
   }
-  pass.SetCommandLabel("Denial backdrop surface composite");
+  pass.SetCommandLabel("Larks backdrop surface composite");
   pass.SetCommandAuditCategory(CommandAuditCategory::kBackdropSurfaceComposite);
 
   auto& data = renderer.GetTransientsDataBuffer();

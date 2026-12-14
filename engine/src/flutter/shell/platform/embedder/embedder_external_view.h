@@ -110,7 +110,7 @@ class EmbedderExternalView {
 
   const DlRegion& GetDlRegion() const;
 
-  // The recorded slice, for Denial layered composition retention.
+  // The recorded slice, for Larks layered composition retention.
   const sk_sp<DisplayList>& GetDisplayList() const;
 
   // Records the slice without the rtree behind GetDlRegion(), which then

@@ -380,26 +380,26 @@ bool EmbedderEngine::RenderOutputs(std::vector<int64_t> render_view_ids,
   return true;
 }
 
-bool EmbedderEngine::SetRenderOutputs(std::vector<DenialRenderOutput> outputs) {
+bool EmbedderEngine::SetRenderOutputs(std::vector<LarksRenderOutput> outputs) {
   if (!IsValid()) {
     return false;
   }
 
   const bool presentation_only =
-      outputs.size() == denial_render_outputs_.size() &&
-      std::equal(outputs.begin(), outputs.end(), denial_render_outputs_.begin(),
+      outputs.size() == larks_render_outputs_.size() &&
+      std::equal(outputs.begin(), outputs.end(), larks_render_outputs_.begin(),
                  [](const auto& current, const auto& previous) {
                    return current.HasSameTarget(previous);
                  });
-  denial_render_outputs_ = outputs;
+  larks_render_outputs_ = outputs;
   auto rasterizer = shell_->GetRasterizer();
   shell_->GetTaskRunners().GetRasterTaskRunner()->PostTask(
       [rasterizer, outputs = std::move(outputs)]() mutable {
         if (rasterizer) {
-          rasterizer->SetDenialRenderOutputs(std::move(outputs));
+          rasterizer->SetLarksRenderOutputs(std::move(outputs));
         }
       });
-  // A matrix-only update is consumed by Denial's next output-clock raster
+  // A matrix-only update is consumed by Larks's next output-clock raster
   // transaction. Scheduling a framework frame here would rebuild the Dart
   // scene for every animation sample even though its contents are unchanged.
   return presentation_only || ScheduleFrame();

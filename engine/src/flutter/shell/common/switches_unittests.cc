@@ -122,15 +122,15 @@ TEST(SwitchesTest, NoEnableImpeller) {
   }
 }
 
-TEST(SwitchesTest, DenialGLFBOZeroIsNoTargetIsExplicit) {
+TEST(SwitchesTest, LarksGLFBOZeroIsNoTargetIsExplicit) {
   auto command_line = fml::CommandLineFromInitializerList(
-      {"command", "--denial-gl-fbo-zero-is-no-target"});
+      {"command", "--larks-gl-fbo-zero-is-no-target"});
   EXPECT_TRUE(
-      SettingsFromCommandLine(command_line).denial_gl_fbo_zero_is_no_target);
+      SettingsFromCommandLine(command_line).larks_gl_fbo_zero_is_no_target);
 
   command_line = fml::CommandLineFromInitializerList({"command"});
   EXPECT_FALSE(
-      SettingsFromCommandLine(command_line).denial_gl_fbo_zero_is_no_target);
+      SettingsFromCommandLine(command_line).larks_gl_fbo_zero_is_no_target);
 }
 
 TEST(SwitchesTest, ProfileStartup) {

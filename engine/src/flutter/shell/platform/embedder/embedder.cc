@@ -1230,7 +1230,7 @@ MakeRenderTargetFromBackingStoreImpeller(
 
   const auto& gl_context =
       impeller::ContextGLES::Cast(*aiks_context->GetContext());
-  // Denial's negative render views wrap compositor-owned, persistent,
+  // Larks's negative render views wrap compositor-owned, persistent,
   // single-sample FBOs. Describing those FBOs as multisample would both add
   // unnecessary resolve work and make LoadAction::kLoad unable to preserve
   // their previous color contents during a partial repaint.
@@ -1256,7 +1256,7 @@ MakeRenderTargetFromBackingStoreImpeller(
 
   impeller::ColorAttachment color0;
   if (config.view_id < kFlutterImplicitViewId) {
-    // Denial's output FBOs are persistent and always have a level-zero color
+    // Larks's output FBOs are persistent and always have a level-zero color
     // texture. Expose that texture to Impeller so backdrop reads can stay on
     // the output target instead of allocating and copying a full-size
     // intermediate surface. The compositor retains ownership of both names.
@@ -1277,7 +1277,7 @@ MakeRenderTargetFromBackingStoreImpeller(
           GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL, &attachment_level);
     }
     if (attachment_name <= GL_NONE || attachment_level != 0) {
-      FML_LOG(ERROR) << "Denial output FBO " << framebuffer->name
+      FML_LOG(ERROR) << "Larks output FBO " << framebuffer->name
                      << " has no level-zero color texture.";
       return nullptr;
     }
@@ -2457,13 +2457,13 @@ FlutterEngineResult FlutterEngineInitialize(size_t version,
   impeller::Flags impeller_flags;
   impeller_flags.use_sdfs = settings.impeller_use_sdfs;
   impeller_flags.antialiased_lines = settings.impeller_antialiased_lines;
-  impeller_flags.float_color = settings.denial_float_color;
+  impeller_flags.float_color = settings.larks_float_color;
 
   auto on_create_platform_view = InferPlatformViewCreationCallback(
       config, user_data, platform_dispatch_table,
       std::move(external_view_embedder_result.value()),
       settings.enable_impeller, impeller_flags,
-      settings.denial_gl_fbo_zero_is_no_target);
+      settings.larks_gl_fbo_zero_is_no_target);
 
   if (!on_create_platform_view) {
     return LOG_EMBEDDER_ERROR(
@@ -3849,7 +3849,7 @@ FlutterEngineResult FlutterEngineScheduleFrame(FLUTTER_API_SYMBOL(FlutterEngine)
 }
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineRequestFrameForExternalTextures(
+FlutterEngineResult LarksFlutterEngineRequestFrameForExternalTextures(
     FLUTTER_API_SYMBOL(FlutterEngine) engine) {
   if (engine == nullptr) {
     return LOG_EMBEDDER_ERROR(kInvalidArguments, "Invalid engine handle.");
@@ -3860,11 +3860,11 @@ FlutterEngineResult DenialFlutterEngineRequestFrameForExternalTextures(
              ? kSuccess
              : LOG_EMBEDDER_ERROR(
                    kInternalInconsistency,
-                   "Could not request Denial external-texture frame.");
+                   "Could not request Larks external-texture frame.");
 }
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineScheduleFrameForExternalTextures(
+FlutterEngineResult LarksFlutterEngineScheduleFrameForExternalTextures(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* texture_identifiers,
     size_t texture_count) {
@@ -3872,7 +3872,7 @@ FlutterEngineResult DenialFlutterEngineScheduleFrameForExternalTextures(
       texture_count == 0) {
     return LOG_EMBEDDER_ERROR(
         kInvalidArguments,
-        "Invalid Denial external-texture frame transaction.");
+        "Invalid Larks external-texture frame transaction.");
   }
   std::vector<int64_t> textures;
   textures.reserve(texture_count);
@@ -3888,15 +3888,15 @@ FlutterEngineResult DenialFlutterEngineScheduleFrameForExternalTextures(
              ? kSuccess
              : LOG_EMBEDDER_ERROR(
                    kInternalInconsistency,
-                   "Could not schedule Denial external-texture frame.");
+                   "Could not schedule Larks external-texture frame.");
 }
 
 namespace {
 
-constexpr size_t kMaximumDenialRenderOutputCount = 128;
-constexpr size_t kMaximumDenialRenderTargetDimension = 32768;
+constexpr size_t kMaximumLarksRenderOutputCount = 128;
+constexpr size_t kMaximumLarksRenderTargetDimension = 32768;
 
-static std::optional<flutter::DlMatrix> ToDenialRenderOutputTransform(
+static std::optional<flutter::DlMatrix> ToLarksRenderOutputTransform(
     const FlutterTransformation& transform) {
   // clang-format off
   flutter::DlMatrix matrix(
@@ -3914,7 +3914,7 @@ static std::optional<flutter::DlMatrix> ToDenialRenderOutputTransform(
 
 }  // namespace
 
-static FlutterEngineResult RenderDenialOutputs(
+static FlutterEngineResult RenderLarksOutputs(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* render_view_ids,
     size_t render_view_count,
@@ -3927,13 +3927,13 @@ static FlutterEngineResult RenderDenialOutputs(
     fml::closure on_complete) {
   if (engine == nullptr || render_view_ids == nullptr ||
       render_view_count == 0 ||
-      render_view_count > kMaximumDenialRenderOutputCount ||
+      render_view_count > kMaximumLarksRenderOutputCount ||
       (texture_identifiers == nullptr && texture_count != 0) ||
       frame_start_time_nanos > frame_target_time_nanos ||
       frame_target_time_nanos >
           static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
     return LOG_EMBEDDER_ERROR(kInvalidArguments,
-                              "Invalid Denial output-render transaction.");
+                              "Invalid Larks output-render transaction.");
   }
 
   std::set<int64_t> unique_render_views;
@@ -3943,7 +3943,7 @@ static FlutterEngineResult RenderDenialOutputs(
     const int64_t view_id = render_view_ids[index];
     if (view_id >= 0 || !unique_render_views.insert(view_id).second) {
       return LOG_EMBEDDER_ERROR(kInvalidArguments,
-                                "Invalid Denial render-view identifier.");
+                                "Invalid Larks render-view identifier.");
     }
     render_views.push_back(view_id);
   }
@@ -3955,7 +3955,7 @@ static FlutterEngineResult RenderDenialOutputs(
     const int64_t texture_id = texture_identifiers[index];
     if (texture_id == 0 || !unique_textures.insert(texture_id).second) {
       return LOG_EMBEDDER_ERROR(kInvalidArguments,
-                                "Invalid Denial texture identifier.");
+                                "Invalid Larks texture identifier.");
     }
     textures.push_back(texture_id);
   }
@@ -3967,11 +3967,11 @@ static FlutterEngineResult RenderDenialOutputs(
              ? kSuccess
              : LOG_EMBEDDER_ERROR(
                    kInternalInconsistency,
-                   "Could not authorize Denial output-render transaction.");
+                   "Could not authorize Larks output-render transaction.");
 }
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineRenderOutputs(
+FlutterEngineResult LarksFlutterEngineRenderOutputs(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* render_view_ids,
     size_t render_view_count,
@@ -3980,14 +3980,14 @@ FlutterEngineResult DenialFlutterEngineRenderOutputs(
     bool rebuild_scene,
     uint64_t frame_start_time_nanos,
     uint64_t frame_target_time_nanos) {
-  return RenderDenialOutputs(engine, render_view_ids, render_view_count,
+  return RenderLarksOutputs(engine, render_view_ids, render_view_count,
                              texture_identifiers, texture_count, rebuild_scene,
                              frame_start_time_nanos, frame_target_time_nanos,
                              {}, {});
 }
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineRenderOutputsWithCompletion(
+FlutterEngineResult LarksFlutterEngineRenderOutputsWithCompletion(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
     const int64_t* render_view_ids,
     size_t render_view_count,
@@ -3997,13 +3997,13 @@ FlutterEngineResult DenialFlutterEngineRenderOutputsWithCompletion(
     uint64_t frame_start_time_nanos,
     uint64_t frame_target_time_nanos,
     uint64_t transaction_id,
-    DenialFlutterRenderCompletionCallback on_complete,
+    LarksFlutterRenderCompletionCallback on_complete,
     void* user_data) {
   if (transaction_id == 0 || on_complete == nullptr) {
     return LOG_EMBEDDER_ERROR(kInvalidArguments,
-                              "Invalid Denial render completion ticket.");
+                              "Invalid Larks render completion ticket.");
   }
-  return RenderDenialOutputs(
+  return RenderLarksOutputs(
       engine, render_view_ids, render_view_count, texture_identifiers,
       texture_count, rebuild_scene, frame_start_time_nanos,
       frame_target_time_nanos,
@@ -4016,29 +4016,29 @@ FlutterEngineResult DenialFlutterEngineRenderOutputsWithCompletion(
 }
 
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineSetRenderOutputs(
+FlutterEngineResult LarksFlutterEngineSetRenderOutputs(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
-    const DenialFlutterRenderOutput* outputs,
+    const LarksFlutterRenderOutput* outputs,
     size_t output_count) {
   if (engine == nullptr || (outputs == nullptr && output_count != 0) ||
-      output_count > kMaximumDenialRenderOutputCount) {
+      output_count > kMaximumLarksRenderOutputCount) {
     return LOG_EMBEDDER_ERROR(kInvalidArguments,
-                              "Invalid Denial render-output snapshot.");
+                              "Invalid Larks render-output snapshot.");
   }
 
-  std::vector<flutter::DenialRenderOutput> render_outputs;
+  std::vector<flutter::LarksRenderOutput> render_outputs;
   render_outputs.reserve(output_count);
   std::set<int64_t> render_view_ids;
   std::optional<uint64_t> configuration_generation;
   for (size_t index = 0; index < output_count; index++) {
     const auto& output = outputs[index];
     const auto transform =
-        ToDenialRenderOutputTransform(output.source_to_target_transform);
+        ToLarksRenderOutputTransform(output.source_to_target_transform);
     const bool finite_source = std::isfinite(output.source_physical_x) &&
                                std::isfinite(output.source_physical_y) &&
                                std::isfinite(output.source_physical_width) &&
                                std::isfinite(output.source_physical_height);
-    if (output.struct_size < sizeof(DenialFlutterRenderOutput) ||
+    if (output.struct_size < sizeof(LarksFlutterRenderOutput) ||
         output.render_view_id >= 0 ||
         !render_view_ids.insert(output.render_view_id).second ||
         output.configuration_generation == 0 || !finite_source ||
@@ -4046,17 +4046,17 @@ FlutterEngineResult DenialFlutterEngineSetRenderOutputs(
         output.source_physical_width <= 0.0 ||
         output.source_physical_height <= 0.0 || output.target_width == 0 ||
         output.target_height == 0 ||
-        output.target_width > kMaximumDenialRenderTargetDimension ||
-        output.target_height > kMaximumDenialRenderTargetDimension ||
+        output.target_width > kMaximumLarksRenderTargetDimension ||
+        output.target_height > kMaximumLarksRenderTargetDimension ||
         output.scale_120 == 0 || !transform.has_value()) {
       return LOG_EMBEDDER_ERROR(kInvalidArguments,
-                                "Invalid Denial render-output entry.");
+                                "Invalid Larks render-output entry.");
     }
     if (configuration_generation.has_value() &&
         configuration_generation.value() != output.configuration_generation) {
       return LOG_EMBEDDER_ERROR(
           kInvalidArguments,
-          "Denial render outputs span multiple configuration generations.");
+          "Larks render outputs span multiple configuration generations.");
     }
     configuration_generation = output.configuration_generation;
 
@@ -4079,14 +4079,14 @@ FlutterEngineResult DenialFlutterEngineSetRenderOutputs(
              ? kSuccess
              : LOG_EMBEDDER_ERROR(
                    kInternalInconsistency,
-                   "Could not install Denial render-output snapshot.");
+                   "Could not install Larks render-output snapshot.");
 }
 
 #ifdef SHELL_ENABLE_GL
 FLUTTER_EXPORT
-FlutterEngineResult DenialFlutterEngineSetExternalTexturePresentationCallback(
+FlutterEngineResult LarksFlutterEngineSetExternalTexturePresentationCallback(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
-    DenialFlutterExternalTexturePresentationCallback callback,
+    LarksFlutterExternalTexturePresentationCallback callback,
     void* user_data) {
   if (engine == nullptr || callback == nullptr) {
     return LOG_EMBEDDER_ERROR(
@@ -4094,7 +4094,7 @@ FlutterEngineResult DenialFlutterEngineSetExternalTexturePresentationCallback(
   }
   auto presentation_callback =
       [callback, user_data](int64_t id,
-                            DenialFlutterExternalTexturePresentation* result) {
+                            LarksFlutterExternalTexturePresentation* result) {
         return callback(user_data, id, result);
       };
   return reinterpret_cast<flutter::EmbedderEngine*>(engine)
@@ -4106,14 +4106,14 @@ FlutterEngineResult DenialFlutterEngineSetExternalTexturePresentationCallback(
                    "Could not install texture presentation callback.");
 }
 
-FlutterEngineResult DenialFlutterEngineSetExternalTextureGlStateCallback(
+FlutterEngineResult LarksFlutterEngineSetExternalTextureGlStateCallback(
     FLUTTER_API_SYMBOL(FlutterEngine) engine,
-    DenialFlutterExternalTextureGlStateCallback callback,
+    LarksFlutterExternalTextureGlStateCallback callback,
     void* user_data) {
   if (engine == nullptr || callback == nullptr) {
     return LOG_EMBEDDER_ERROR(
         kInvalidArguments,
-        "Invalid Denial external-texture GL state callback.");
+        "Invalid Larks external-texture GL state callback.");
   }
   auto gl_state_callback = [callback, user_data](int64_t texture_identifier) {
     return callback(user_data, texture_identifier);
@@ -4124,7 +4124,7 @@ FlutterEngineResult DenialFlutterEngineSetExternalTextureGlStateCallback(
              ? kSuccess
              : LOG_EMBEDDER_ERROR(
                    kInternalInconsistency,
-                   "Could not install Denial external-texture GL state "
+                   "Could not install Larks external-texture GL state "
                    "callback.");
 }
 #endif

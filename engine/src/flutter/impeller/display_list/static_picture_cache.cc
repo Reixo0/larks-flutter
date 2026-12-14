@@ -199,7 +199,7 @@ std::optional<StaticPictureCache::Plan> StaticPictureCache::MakePlan(
     return std::nullopt;
   }
 
-  // Denial's GLES target reflects Y. DrawImageRect replays the snapshot
+  // Larks's GLES target reflects Y. DrawImageRect replays the snapshot
   // through that same transform, so rasterize in the picture's orientation:
   // a reflected axis starts at the rounded far edge and advances backwards
   // through device coordinates. Otherwise the output reflection would be

@@ -201,7 +201,7 @@ sk_sp<SkImageFilter> ToSk(const DlImageFilter* filter) {
     }
     case DlImageFilterType::kWindowSurface: {
       FML_LOG(FATAL)
-          << "WindowSurface requires Denial's Impeller GLES renderer";
+          << "WindowSurface requires Larks's Impeller GLES renderer";
       return nullptr;
     }
     case DlImageFilterType::kGlass: {

@@ -2,8 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_DENIAL_GPU_AUDIT_GLES_H_
-#define FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_DENIAL_GPU_AUDIT_GLES_H_
+#ifndef FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_LARKS_GPU_AUDIT_GLES_H_
+#define FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_LARKS_GPU_AUDIT_GLES_H_
 
 #include <array>
 #include <chrono>
@@ -17,10 +17,10 @@
 
 namespace impeller {
 
-// Physical GLES stages measured by the Denial render audit. Pass stages are
+// Physical GLES stages measured by the Larks render audit. Pass stages are
 // mutually exclusive. Root-command, restore, and resolve stages are nested
 // subspans and are reported separately from the accounted pass total.
-enum class DenialGpuAuditStage : uint8_t {
+enum class LarksGpuAuditStage : uint8_t {
   kRootPass,
   kBackdropLayerColor,
   kBackdropDownsample,
@@ -47,18 +47,18 @@ enum class DenialGpuAuditStage : uint8_t {
   kCount,
 };
 
-class DenialGpuAuditGLES {
+class LarksGpuAuditGLES {
  public:
   struct Token {
     GLuint start = 0u;
-    DenialGpuAuditStage stage = DenialGpuAuditStage::kOtherPass;
+    LarksGpuAuditStage stage = LarksGpuAuditStage::kOtherPass;
     uint64_t pixels = 0u;
   };
 
-  DenialGpuAuditGLES();
+  LarksGpuAuditGLES();
 
   Token Begin(const ProcTableGLES& gl,
-              DenialGpuAuditStage stage,
+              LarksGpuAuditStage stage,
               uint64_t pixels);
 
   void End(const ProcTableGLES& gl, Token token);
@@ -67,7 +67,7 @@ class DenialGpuAuditGLES {
   // be called before recording a physical pass.
   void Poll(const ProcTableGLES& gl);
 
-  static DenialGpuAuditStage ClassifyPass(std::string_view label);
+  static LarksGpuAuditStage ClassifyPass(std::string_view label);
 
  private:
   using Clock = std::chrono::steady_clock;
@@ -75,7 +75,7 @@ class DenialGpuAuditGLES {
   struct PendingSample {
     GLuint start = 0u;
     GLuint end = 0u;
-    DenialGpuAuditStage stage = DenialGpuAuditStage::kOtherPass;
+    LarksGpuAuditStage stage = LarksGpuAuditStage::kOtherPass;
     uint64_t pixels = 0u;
   };
 
@@ -97,15 +97,15 @@ class DenialGpuAuditGLES {
   bool enabled_ = false;
   Clock::time_point period_start_ = Clock::now();
   std::deque<PendingSample> pending_;
-  std::array<StageStats, static_cast<size_t>(DenialGpuAuditStage::kCount)>
+  std::array<StageStats, static_cast<size_t>(LarksGpuAuditStage::kCount)>
       stats_;
   uint64_t disjoint_ = 0u;
   uint64_t abandoned_ = 0u;
   size_t pending_max_ = 0u;
 };
 
-DenialGpuAuditGLES& GetDenialGpuAuditGLES();
+LarksGpuAuditGLES& GetLarksGpuAuditGLES();
 
 }  // namespace impeller
 
-#endif  // FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_DENIAL_GPU_AUDIT_GLES_H_
+#endif  // FLUTTER_IMPELLER_RENDERER_BACKEND_GLES_LARKS_GPU_AUDIT_GLES_H_

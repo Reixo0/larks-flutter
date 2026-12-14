@@ -167,7 +167,7 @@ enum class BackdropDirectSource {
   kSnapshotHit,
 };
 
-static bool IsDenialRenderAuditEnabled() {
+static bool IsLarksRenderAuditEnabled() {
   static const bool enabled = [] {
     const char* value = std::getenv("DENIA_RENDER_AUDIT");
     return value != nullptr && value[0] != '\0' &&
@@ -187,7 +187,7 @@ static BackdropLayerPlanAudit& GetBackdropLayerPlanAudit() {
 }
 
 static void RecordBackdropEpochExecution(BackdropEpochExecution execution) {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
   BackdropGraphPlanAudit& audit = GetBackdropGraphPlanAudit();
@@ -208,7 +208,7 @@ static void RecordBackdropLayerPlan(
     ISize size,
     bool use_msaa,
     std::optional<BackdropDirectSource> direct_source = std::nullopt) {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
 
@@ -238,7 +238,7 @@ static void RecordBackdropLayerPlan(
 }
 
 static void RecordBackdropDirectPredicate(uint32_t rejections) {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
   BackdropLayerPlanAudit& audit = GetBackdropLayerPlanAudit();
@@ -264,7 +264,7 @@ enum class BackdropFusionAuditEvent {
 };
 
 static void RecordBackdropFusionEvent(BackdropFusionAuditEvent event) {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
   BackdropLayerPlanAudit& audit = GetBackdropLayerPlanAudit();
@@ -291,7 +291,7 @@ static void RecordBackdropFusionEvent(BackdropFusionAuditEvent event) {
 }
 
 static void RecordBackdropFusionPredicate(uint32_t rejections) {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
   BackdropLayerPlanAudit& audit = GetBackdropLayerPlanAudit();
@@ -308,7 +308,7 @@ static void RecordBackdropFusionPredicate(uint32_t rejections) {
 }
 
 static void FlushBackdropLayerPlanAudit() {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
 
@@ -327,7 +327,7 @@ static void FlushBackdropLayerPlanAudit() {
   }
 
   FML_LOG(IMPORTANT)
-      << "Denial backdrop render plan"
+      << "Larks backdrop render plan"
       << " interval_ms=" << interval.count()
       << " direct_layers=" << audit.direct_layers
       << " single_sample_layers=" << audit.single_sample_layers
@@ -371,7 +371,7 @@ static void FlushBackdropLayerPlanAudit() {
 }
 
 static void RecordBackdropGraphPlan(const BackdropEpochPlan& plan) {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
 
@@ -389,7 +389,7 @@ static void RecordBackdropGraphPlan(const BackdropEpochPlan& plan) {
 }
 
 static void FlushBackdropGraphPlanAudit() {
-  if (!IsDenialRenderAuditEnabled()) {
+  if (!IsLarksRenderAuditEnabled()) {
     return;
   }
 
@@ -404,7 +404,7 @@ static void FlushBackdropGraphPlanAudit() {
   const double parallel_rects_avg =
       audit.epochs == 0u ? 0.0
                          : static_cast<double>(audit.scopes) / audit.epochs;
-  FML_LOG(IMPORTANT) << "Denial backdrop graph plan"
+  FML_LOG(IMPORTANT) << "Larks backdrop graph plan"
                      << " interval_ms=" << interval.count()
                      << " frames=" << audit.frames << " scopes=" << audit.scopes
                      << " epochs=" << audit.epochs
@@ -2111,7 +2111,7 @@ void Canvas::SetupRenderPass() {
         color0.texture->GetSize(),  //
         /*clear_color=*/Color::BlackTransparent(),
         /*use_msaa=*/true, preserve_depth_stencil_between_passes,
-        /*label=*/"Denial root readback layer");
+        /*label=*/"Larks root readback layer");
     render_passes_.push_back(
         LazyRenderingConfig(renderer_, std::move(entity_pass_target),
                             preserve_depth_stencil_between_passes));
@@ -2433,7 +2433,7 @@ void Canvas::SaveLayer(const Paint& paint,
         contents->SetSourceRect(scaled);
         contents->SetSamplerDescriptor(snapshot.sampler_descriptor);
         if (is_direct_cache_composite) {
-          contents->SetLabel("Denial backdrop cached composite");
+          contents->SetLabel("Larks backdrop cached composite");
         }
 
         Entity backdrop_entity;
@@ -2884,10 +2884,10 @@ void Canvas::SaveLayer(const Paint& paint,
       renderer_, allocation_size, Color::BlackTransparent(), use_msaa,
       /*preserve_depth_stencil_between_passes=*/false,
       /*label=*/
-      !pooled_layer ? "Denial exact layer"
+      !pooled_layer ? "Larks exact layer"
       : backdrop_filter &&
               backdrop_filter->type() == flutter::DlImageFilterType::kGlass
-          ? "Denial pooled glass layer"
+          ? "Larks pooled glass layer"
           : "EntityPass",
       /*pooled=*/pooled_layer);
   std::optional<ISize> texture_region;
@@ -2904,7 +2904,7 @@ void Canvas::SaveLayer(const Paint& paint,
       texture_region, window});
 
   render_passes_.back().GetInlinePassContext()->GetRenderPass()->SetLabel(
-      backdrop_filter ? "Denial Backdrop Layer Color"
+      backdrop_filter ? "Larks Backdrop Layer Color"
                       : "EntityPass Layer Color");
 
   CanvasStackEntry entry;
@@ -3025,7 +3025,7 @@ bool Canvas::Restore() {
         lazy_render_pass.GetInlinePassContext()->GetTexture(),     //
         Matrix::MakeTranslation(Vector3{-global_pass_position}) *  //
             transform_stack_.back().transform,                     //
-        save_layer_state.has_backdrop_filter ? "Denial backdrop layer restore"
+        save_layer_state.has_backdrop_filter ? "Larks backdrop layer restore"
                                              : "Subpass",  //
         save_layer_state.texture_region);
 

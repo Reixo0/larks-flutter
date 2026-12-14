@@ -2130,7 +2130,7 @@ class TransformLayer extends OffsetLayer {
 /// A composited translation expressed as a fraction of the active render
 /// output's logical size.
 ///
-/// Denial's per-output raster traversal resolves this independently for every
+/// Larks's per-output raster traversal resolves this independently for every
 /// physical output. Other embedders and scene snapshots use [fallbackSize].
 class OutputRelativeTransformLayer extends ContainerLayer {
   /// Creates an output-relative transform layer.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "impeller/renderer/backend/gles/denial_gpu_audit_gles.h"
+#include "impeller/renderer/backend/gles/larks_gpu_audit_gles.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -18,7 +18,7 @@ namespace {
 constexpr size_t kMaximumPendingSamples = 8192u;
 
 constexpr std::array<std::string_view,
-                     static_cast<size_t>(DenialGpuAuditStage::kCount)>
+                     static_cast<size_t>(LarksGpuAuditStage::kCount)>
     kStageNames = {
         "root_pass",
         "backdrop_layer_color",
@@ -79,7 +79,7 @@ std::string FormatStage(std::string_view name, const StageStats& stats) {
 
 }  // namespace
 
-void DenialGpuAuditGLES::StageStats::Record(uint64_t nanos,
+void LarksGpuAuditGLES::StageStats::Record(uint64_t nanos,
                                             uint64_t sample_pixels) {
   samples++;
   pixels += sample_pixels;
@@ -88,9 +88,9 @@ void DenialGpuAuditGLES::StageStats::Record(uint64_t nanos,
   values.push_back(nanos);
 }
 
-DenialGpuAuditGLES::DenialGpuAuditGLES() = default;
+LarksGpuAuditGLES::LarksGpuAuditGLES() = default;
 
-bool DenialGpuAuditGLES::InitializeIfNeeded(const ProcTableGLES& gl) {
+bool LarksGpuAuditGLES::InitializeIfNeeded(const ProcTableGLES& gl) {
   if (initialized_) {
     return enabled_;
   }
@@ -104,14 +104,14 @@ bool DenialGpuAuditGLES::InitializeIfNeeded(const ProcTableGLES& gl) {
              gl.GetQueryObjectui64vEXT.IsAvailable();
   if (IsAuditRequested() && !enabled_) {
     FML_LOG(IMPORTANT)
-        << "Denial GPU stage audit unavailable: "
+        << "Larks GPU stage audit unavailable: "
            "GL_EXT_disjoint_timer_query timestamp markers are missing";
   }
   return enabled_;
 }
 
-DenialGpuAuditGLES::Token DenialGpuAuditGLES::Begin(const ProcTableGLES& gl,
-                                                    DenialGpuAuditStage stage,
+LarksGpuAuditGLES::Token LarksGpuAuditGLES::Begin(const ProcTableGLES& gl,
+                                                    LarksGpuAuditStage stage,
                                                     uint64_t pixels) {
   if (!InitializeIfNeeded(gl)) {
     return {};
@@ -126,7 +126,7 @@ DenialGpuAuditGLES::Token DenialGpuAuditGLES::Begin(const ProcTableGLES& gl,
   return Token{.start = query, .stage = stage, .pixels = pixels};
 }
 
-void DenialGpuAuditGLES::End(const ProcTableGLES& gl, Token token) {
+void LarksGpuAuditGLES::End(const ProcTableGLES& gl, Token token) {
   if (token.start == 0u || !enabled_) {
     return;
   }
@@ -150,7 +150,7 @@ void DenialGpuAuditGLES::End(const ProcTableGLES& gl, Token token) {
   }
 }
 
-void DenialGpuAuditGLES::Poll(const ProcTableGLES& gl) {
+void LarksGpuAuditGLES::Poll(const ProcTableGLES& gl) {
   if (!InitializeIfNeeded(gl)) {
     return;
   }
@@ -192,13 +192,13 @@ void DenialGpuAuditGLES::Poll(const ProcTableGLES& gl) {
   FlushIfDue();
 }
 
-void DenialGpuAuditGLES::Delete(const ProcTableGLES& gl,
+void LarksGpuAuditGLES::Delete(const ProcTableGLES& gl,
                                 const PendingSample& sample) {
   const GLuint queries[] = {sample.start, sample.end};
   gl.DeleteQueriesEXT(2, queries);
 }
 
-void DenialGpuAuditGLES::FlushIfDue() {
+void LarksGpuAuditGLES::FlushIfDue() {
   const Clock::time_point now = Clock::now();
   const auto interval = std::chrono::duration_cast<std::chrono::milliseconds>(
       now - period_start_);
@@ -210,7 +210,7 @@ void DenialGpuAuditGLES::FlushIfDue() {
   uint64_t completed_samples = 0u;
   for (size_t i = 0u; i < stats_.size(); i++) {
     completed_samples += stats_[i].samples;
-    if (i <= static_cast<size_t>(DenialGpuAuditStage::kOtherPass)) {
+    if (i <= static_cast<size_t>(LarksGpuAuditStage::kOtherPass)) {
       accounted_nanos += stats_[i].total_nanos;
     }
   }
@@ -223,7 +223,7 @@ void DenialGpuAuditGLES::FlushIfDue() {
   for (size_t i = 0u; i < stats_.size(); i++) {
     stages << " " << FormatStage(kStageNames[i], stats_[i]);
   }
-  FML_LOG(IMPORTANT) << "Denial GPU stage audit"
+  FML_LOG(IMPORTANT) << "Larks GPU stage audit"
                      << " interval_ms=" << interval.count()
                      << " accounted_pass_gpu_us="
                      << static_cast<double>(accounted_nanos) / 1000.0
@@ -240,27 +240,27 @@ void DenialGpuAuditGLES::FlushIfDue() {
   period_start_ = now;
 }
 
-DenialGpuAuditStage DenialGpuAuditGLES::ClassifyPass(std::string_view label) {
-  if (label == "Denial Backdrop Layer Color") {
-    return DenialGpuAuditStage::kBackdropLayerColor;
+LarksGpuAuditStage LarksGpuAuditGLES::ClassifyPass(std::string_view label) {
+  if (label == "Larks Backdrop Layer Color") {
+    return LarksGpuAuditStage::kBackdropLayerColor;
   }
-  if (label == "Denial Backdrop Blur Downsample") {
-    return DenialGpuAuditStage::kBackdropDownsample;
+  if (label == "Larks Backdrop Blur Downsample") {
+    return LarksGpuAuditStage::kBackdropDownsample;
   }
-  if (label == "Denial Backdrop Blur Vertical") {
-    return DenialGpuAuditStage::kBackdropBlurVertical;
+  if (label == "Larks Backdrop Blur Vertical") {
+    return LarksGpuAuditStage::kBackdropBlurVertical;
   }
-  if (label == "Denial Backdrop Blur Horizontal") {
-    return DenialGpuAuditStage::kBackdropBlurHorizontal;
+  if (label == "Larks Backdrop Blur Horizontal") {
+    return LarksGpuAuditStage::kBackdropBlurHorizontal;
   }
   if (label == "EntityPass Render Pass") {
-    return DenialGpuAuditStage::kRootPass;
+    return LarksGpuAuditStage::kRootPass;
   }
-  return DenialGpuAuditStage::kOtherPass;
+  return LarksGpuAuditStage::kOtherPass;
 }
 
-DenialGpuAuditGLES& GetDenialGpuAuditGLES() {
-  static thread_local DenialGpuAuditGLES audit;
+LarksGpuAuditGLES& GetLarksGpuAuditGLES() {
+  static thread_local LarksGpuAuditGLES audit;
   return audit;
 }
 

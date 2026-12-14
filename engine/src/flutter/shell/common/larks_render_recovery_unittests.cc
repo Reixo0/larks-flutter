@@ -81,7 +81,7 @@ class MockExternalViewEmbedder : public ExternalViewEmbedder {
  public:
   MOCK_METHOD(DlCanvas*, GetRootCanvas, (), (override));
   MOCK_METHOD(std::optional<PreparedRenderTarget>,
-              PrepareDenialRenderTarget,
+              PrepareLarksRenderTarget,
               (int64_t,
                GrDirectContext*,
                const std::shared_ptr<impeller::AiksContext>&),
@@ -156,15 +156,15 @@ class RasterizerTestPeer {
  public:
   static const LayerTreeTask* PendingRenderOutput(const Rasterizer& rasterizer,
                                                   int64_t id) {
-    auto found = rasterizer.denial_pending_output_tasks_.find(id);
-    return found == rasterizer.denial_pending_output_tasks_.end()
+    auto found = rasterizer.larks_pending_output_tasks_.find(id);
+    return found == rasterizer.larks_pending_output_tasks_.end()
                ? nullptr
                : found->second.get();
   }
 };
 
-TEST(RasterizerTest, DenialRejectedFramesRecoverWithoutAnotherFrameworkScene) {
-  ThreadHost threads("denial.recovery.",
+TEST(RasterizerTest, LarksRejectedFramesRecoverWithoutAnotherFrameworkScene) {
+  ThreadHost threads("larks.recovery.",
                      ThreadHost::Type::kPlatform | ThreadHost::Type::kRaster |
                          ThreadHost::Type::kIo | ThreadHost::Type::kUi);
   TaskRunners runners("test", threads.platform_thread->GetTaskRunner(),
@@ -189,7 +189,7 @@ TEST(RasterizerTest, DenialRejectedFramesRecoverWithoutAnotherFrameworkScene) {
   });
   auto embedder = std::make_shared<NiceMock<MockExternalViewEmbedder>>();
   int attempts = 0;
-  ON_CALL(*embedder, PrepareDenialRenderTarget)
+  ON_CALL(*embedder, PrepareLarksRenderTarget)
       .WillByDefault(
           [&](int64_t, GrDirectContext*,
               const std::shared_ptr<impeller::AiksContext>&)
@@ -204,7 +204,7 @@ TEST(RasterizerTest, DenialRejectedFramesRecoverWithoutAnotherFrameworkScene) {
   rasterizer.Setup(std::move(surface));
   fml::AutoResetWaitableEvent done;
   runners.GetRasterTaskRunner()->PostTask([&] {
-    rasterizer.SetDenialRenderOutputs({{
+    rasterizer.SetLarksRenderOutputs({{
         .render_view_id = -2,
         .configuration_generation = 41,
         .source_physical_bounds = DlRect::MakeWH(64, 64),
@@ -222,7 +222,7 @@ TEST(RasterizerTest, DenialRejectedFramesRecoverWithoutAnotherFrameworkScene) {
                 1.0f),
             CreateFinishedBuildRecorder()));
     EXPECT_TRUE(submitted.success);
-    rasterizer.PrepareDenialRenderOutputs({-2}, {});
+    rasterizer.PrepareLarksRenderOutputs({-2}, {});
     rasterizer.Draw(pipeline);  // A newly built scene fails target acquisition.
     EXPECT_EQ(attempts, 1);
     EXPECT_NE(RasterizerTestPeer::PendingRenderOutput(rasterizer, -2), nullptr);
@@ -232,15 +232,15 @@ TEST(RasterizerTest, DenialRejectedFramesRecoverWithoutAnotherFrameworkScene) {
         auto item = std::make_unique<FrameItem>(
             std::vector<std::unique_ptr<LayerTreeTask>>{},
             CreateFinishedBuildRecorder());
-        item->denial_transaction = std::make_shared<DenialRenderTransaction>();
-        item->denial_transaction->render_view_ids = {-2};
-        item->denial_transaction->on_begin = [&] { EXPECT_EQ(attempts, 2); };
-        item->denial_transaction->on_complete = [&] { EXPECT_EQ(attempts, 3); };
+        item->larks_transaction = std::make_shared<LarksRenderTransaction>();
+        item->larks_transaction->render_view_ids = {-2};
+        item->larks_transaction->on_begin = [&] { EXPECT_EQ(attempts, 2); };
+        item->larks_transaction->on_complete = [&] { EXPECT_EQ(attempts, 3); };
         const auto queued = pipeline->Produce().Complete(std::move(item));
         EXPECT_TRUE(queued.success);
         rasterizer.Draw(pipeline);
       } else {
-        rasterizer.DrawDenialRenderOutputs({-2}, {},
+        rasterizer.DrawLarksRenderOutputs({-2}, {},
                                            CreateFinishedBuildRecorder());
       }
       if (i % 2 == 0) {
@@ -259,11 +259,11 @@ TEST(RasterizerTest, DenialRejectedFramesRecoverWithoutAnotherFrameworkScene) {
   done.Wait();
 }
 
-TEST(AnimatorTest, DenialNoRasterVsyncCompletesItsReservation) {
+TEST(AnimatorTest, LarksNoRasterVsyncCompletesItsReservation) {
   for (bool secondary_only : {false, true}) {
     SCOPED_TRACE(secondary_only ? "secondary-only vsync"
                                 : "empty framework frame");
-    ThreadHost threads("denial.empty.",
+    ThreadHost threads("larks.empty.",
                        ThreadHost::Type::kPlatform | ThreadHost::Type::kRaster |
                            ThreadHost::Type::kIo | ThreadHost::Type::kUi);
     TaskRunners runners("test", threads.platform_thread->GetTaskRunner(),
@@ -291,13 +291,13 @@ TEST(AnimatorTest, DenialNoRasterVsyncCompletesItsReservation) {
         animator->ScheduleSecondaryVsyncCallback(
             1, [&] { EXPECT_FALSE(completed.IsSignaledForTest()); });
       }
-      auto transaction = std::make_shared<DenialRenderTransaction>();
+      auto transaction = std::make_shared<LarksRenderTransaction>();
       transaction->render_view_ids = {-2, -3};
       transaction->on_begin = [] {
         ADD_FAILURE() << "No-raster vsync began raster work";
       };
       transaction->on_complete = [&] { completed.Signal(); };
-      animator->SetDenialRenderTransaction(std::move(transaction));
+      animator->SetLarksRenderTransaction(std::move(transaction));
       if (!secondary_only) {
         animator->RequestFrame();
       }

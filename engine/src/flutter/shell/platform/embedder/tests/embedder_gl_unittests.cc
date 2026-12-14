@@ -91,7 +91,7 @@ TEST_F(EmbedderTest, CanCreateOpenGLRenderingEngine) {
 }
 
 TEST(EmbedderExternalViewEmbedderTest,
-     DenialRenderViewsUseTheirOwnHeightForOpenGLOriginConversion) {
+     LarksRenderViewsUseTheirOwnHeightForOpenGLOriginConversion) {
   EmbedderExternalViewEmbedder embedder(
       true,
       [](GrDirectContext*, const std::shared_ptr<impeller::AiksContext>&,
@@ -126,7 +126,7 @@ TEST(EmbedderExternalViewEmbedderTest,
 }
 
 TEST(EmbedderExternalViewEmbedderTest,
-     DenialSelectsBackingStoreBeforeReadingItsRepairDamage) {
+     LarksSelectsBackingStoreBeforeReadingItsRepairDamage) {
   const DlISize size(800, 600);
   FlutterBackingStore backing_store = {};
   backing_store.struct_size = sizeof(backing_store);
@@ -155,7 +155,7 @@ TEST(EmbedderExternalViewEmbedderTest,
 
   EmbedderExternalViewEmbedderTestPeer::Prepare(embedder, -1, size);
   auto prepared =
-      embedder.PrepareDenialRenderTarget(-1, nullptr, nullptr, nullptr);
+      embedder.PrepareLarksRenderTarget(-1, nullptr, nullptr, nullptr);
 
   ASSERT_TRUE(prepared.has_value());
   ASSERT_TRUE(prepared->existing_damage.has_value());

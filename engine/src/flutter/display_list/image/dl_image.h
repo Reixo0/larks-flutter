@@ -90,7 +90,7 @@ class DlImage : public SkRefCnt {
   virtual bool isOpaque() const = 0;
 
   // True for an embedder-owned texture whose pixels originate outside the
-  // Flutter scene. Denial uses this only to attribute opt-in GPU audit time;
+  // Flutter scene. Larks uses this only to attribute opt-in GPU audit time;
   // it does not alter rendering or lifetime semantics.
   virtual bool isExternalTexture() const { return false; }
 

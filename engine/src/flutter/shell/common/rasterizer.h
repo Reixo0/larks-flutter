@@ -87,12 +87,12 @@ enum class DrawSurfaceStatus {
   kDiscarded,
 };
 
-/// An immutable physical-output projection installed by Denial. Source bounds
+/// An immutable physical-output projection installed by Larks. Source bounds
 /// use the implicit view's physical pixels; the target size is the scanout
 /// buffer's native physical extent. Flutter applies the arbitrary affine
 /// source-to-target transform and KMS scans the result out without transforming
 /// it.
-struct DenialRenderOutput {
+struct LarksRenderOutput {
   int64_t render_view_id;
   uint64_t configuration_generation;
   DlRect source_physical_bounds;
@@ -100,7 +100,7 @@ struct DenialRenderOutput {
   uint32_t scale_120;
   DlMatrix source_to_target_transform;
 
-  bool operator==(const DenialRenderOutput& other) const {
+  bool operator==(const LarksRenderOutput& other) const {
     return render_view_id == other.render_view_id &&
            configuration_generation == other.configuration_generation &&
            source_physical_bounds == other.source_physical_bounds &&
@@ -108,7 +108,7 @@ struct DenialRenderOutput {
            source_to_target_transform == other.source_to_target_transform;
   }
 
-  bool HasSameTarget(const DenialRenderOutput& other) const {
+  bool HasSameTarget(const LarksRenderOutput& other) const {
     return render_view_id == other.render_view_id &&
            configuration_generation == other.configuration_generation &&
            source_physical_bounds == other.source_physical_bounds &&
@@ -119,13 +119,13 @@ struct DenialRenderOutput {
 // A reservation follows its actual UI/pipeline/raster work, including frames
 // which produce no layer tree. Destruction acknowledges completion on whichever
 // runner owns the final reference; the embedder callback must be thread-safe.
-struct DenialRenderTransaction {
+struct LarksRenderTransaction {
   std::vector<int64_t> render_view_ids;
   std::vector<int64_t> texture_identifiers;
   fml::closure on_begin;
   fml::closure on_complete;
 
-  ~DenialRenderTransaction() {
+  ~LarksRenderTransaction() {
     if (on_complete) {
       on_complete();
     }
@@ -140,7 +140,7 @@ struct FrameItem {
         frame_timings_recorder(std::move(frame_timings_recorder)) {}
   std::vector<std::unique_ptr<LayerTreeTask>> layer_tree_tasks;
   std::unique_ptr<FrameTimingsRecorder> frame_timings_recorder;
-  std::shared_ptr<DenialRenderTransaction> denial_transaction;
+  std::shared_ptr<LarksRenderTransaction> larks_transaction;
 };
 
 using FramePipeline = Pipeline<FrameItem>;
@@ -321,16 +321,16 @@ class Rasterizer final : public SnapshotDelegate,
   ///
   void CollectView(int64_t view_id);
 
-  /// Atomically replaces Denial's physical raster-output snapshot. This method
+  /// Atomically replaces Larks's physical raster-output snapshot. This method
   /// runs only on the raster task runner between queued frame transactions.
-  void SetDenialRenderOutputs(std::vector<DenialRenderOutput> outputs);
+  void SetLarksRenderOutputs(std::vector<LarksRenderOutput> outputs);
 
   /// Selects the physical outputs for the next framework-produced scene.
-  void PrepareDenialRenderOutputs(std::vector<int64_t> render_view_ids,
+  void PrepareLarksRenderOutputs(std::vector<int64_t> render_view_ids,
                                   std::vector<int64_t> texture_identifiers);
 
   /// Draws the latest scene directly to the selected physical outputs.
-  void DrawDenialRenderOutputs(
+  void DrawLarksRenderOutputs(
       std::vector<int64_t> render_view_ids,
       std::vector<int64_t> texture_identifiers,
       std::unique_ptr<FrameTimingsRecorder> frame_timings_recorder);
@@ -833,14 +833,14 @@ class Rasterizer final : public SnapshotDelegate,
       FrameTimingsRecorder& frame_timings_recorder,
       std::vector<std::unique_ptr<LayerTreeTask>> tasks);
 
-  std::vector<std::unique_ptr<LayerTreeTask>> ExpandDenialRenderOutputTasks(
+  std::vector<std::unique_ptr<LayerTreeTask>> ExpandLarksRenderOutputTasks(
       std::vector<std::unique_ptr<LayerTreeTask>> tasks);
 
-  std::unique_ptr<LayerTreeTask> ReprojectDenialRenderOutputTask(
-      const DenialRenderOutput& output,
+  std::unique_ptr<LayerTreeTask> ReprojectLarksRenderOutputTask(
+      const LarksRenderOutput& output,
       const LayerTreeTask& previous_task);
 
-  const DenialRenderOutput* FindDenialRenderOutput(int64_t view_id) const;
+  const LarksRenderOutput* FindLarksRenderOutput(int64_t view_id) const;
 
   // Draws the layer tree to the specified view, assuming we have access to the
   // GPU.
@@ -870,12 +870,12 @@ class Rasterizer final : public SnapshotDelegate,
   std::unique_ptr<SnapshotSurfaceProducer> snapshot_surface_producer_;
   std::unique_ptr<flutter::CompositorContext> compositor_context_;
   std::unordered_map<int64_t, ViewRecord> view_records_;
-  std::vector<DenialRenderOutput> denial_render_outputs_;
-  uint64_t denial_render_output_generation_ = 0;
+  std::vector<LarksRenderOutput> larks_render_outputs_;
+  uint64_t larks_render_output_generation_ = 0;
   std::unordered_map<int64_t, std::unique_ptr<LayerTreeTask>>
-      denial_pending_output_tasks_;
-  std::unordered_set<int64_t> denial_selected_render_view_ids_;
-  bool denial_render_selection_pending_ = false;
+      larks_pending_output_tasks_;
+  std::unordered_set<int64_t> larks_selected_render_view_ids_;
+  bool larks_render_selection_pending_ = false;
   std::unordered_set<int64_t> pending_texture_ids_;
   fml::closure next_frame_callback_;
   bool user_override_resource_cache_bytes_ = false;

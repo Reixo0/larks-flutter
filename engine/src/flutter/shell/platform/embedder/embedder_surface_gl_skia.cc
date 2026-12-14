@@ -101,7 +101,7 @@ std::unique_ptr<Surface> EmbedderSurfaceGLSkia::CreateGPUSurface() {
   return std::make_unique<GPUSurfaceGLSkia>(
       this,                   // GPU surface GL delegate
       render_to_surface,      // render to surface
-      fbo_zero_is_no_target_  // Denial damage handoff
+      fbo_zero_is_no_target_  // Larks damage handoff
   );
 }
 

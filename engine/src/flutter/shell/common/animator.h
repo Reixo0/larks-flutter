@@ -53,8 +53,8 @@ class Animator final {
 
   void RequestFrame(bool regenerate_layer_trees = true);
 
-  void SetDenialRenderTransaction(
-      std::shared_ptr<DenialRenderTransaction> transaction);
+  void SetLarksRenderTransaction(
+      std::shared_ptr<LarksRenderTransaction> transaction);
 
   //--------------------------------------------------------------------------
   /// @brief    Tells the Animator that all views that should render for this
@@ -141,8 +141,8 @@ class Animator final {
   std::unique_ptr<FrameTimingsRecorder> frame_timings_recorder_;
   std::unordered_map<int64_t, std::unique_ptr<LayerTreeTask>>
       layer_trees_tasks_;
-  std::shared_ptr<DenialRenderTransaction> pending_denial_transaction_;
-  std::shared_ptr<DenialRenderTransaction> frame_denial_transaction_;
+  std::shared_ptr<LarksRenderTransaction> pending_larks_transaction_;
+  std::shared_ptr<LarksRenderTransaction> frame_larks_transaction_;
   uint64_t frame_request_number_ = 1;
   fml::TimeDelta dart_frame_deadline_;
   std::shared_ptr<FramePipeline> layer_tree_pipeline_;

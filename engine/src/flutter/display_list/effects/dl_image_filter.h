@@ -89,7 +89,7 @@ class DlImageFilter : public DlAttribute<DlImageFilter, DlImageFilterType> {
     return nullptr;
   }
 
-  // Denial's alpha-threshold filters are window materials. When used as an
+  // Larks's alpha-threshold filters are window materials. When used as an
   // ungrouped backdrop, their source is the window's pixel rectangle with
   // clamp-to-edge sampling, not an expanded region of the desktop. Ordinary
   // image filters and explicitly shared backdrop inputs keep their semantics.

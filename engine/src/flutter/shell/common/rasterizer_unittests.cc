@@ -145,29 +145,29 @@ class RasterizerTestPeer {
   static std::vector<std::unique_ptr<LayerTreeTask>> ExpandRenderOutputs(
       Rasterizer& rasterizer,
       std::vector<std::unique_ptr<LayerTreeTask>> tasks) {
-    return rasterizer.ExpandDenialRenderOutputTasks(std::move(tasks));
+    return rasterizer.ExpandLarksRenderOutputTasks(std::move(tasks));
   }
 
-  static const DenialRenderOutput* FindRenderOutput(Rasterizer& rasterizer,
+  static const LarksRenderOutput* FindRenderOutput(Rasterizer& rasterizer,
                                                     int64_t view_id) {
-    return rasterizer.FindDenialRenderOutput(view_id);
+    return rasterizer.FindLarksRenderOutput(view_id);
   }
 
   static std::unique_ptr<LayerTreeTask> ReprojectRenderOutput(
       Rasterizer& rasterizer,
-      const DenialRenderOutput& output,
+      const LarksRenderOutput& output,
       const LayerTreeTask& previous_task) {
-    return rasterizer.ReprojectDenialRenderOutputTask(output, previous_task);
+    return rasterizer.ReprojectLarksRenderOutputTask(output, previous_task);
   }
 
   static uint64_t ConfigurationGeneration(const Rasterizer& rasterizer) {
-    return rasterizer.denial_render_output_generation_;
+    return rasterizer.larks_render_output_generation_;
   }
 
   static const LayerTreeTask* PendingRenderOutput(const Rasterizer& rasterizer,
                                                   int64_t view_id) {
-    auto found = rasterizer.denial_pending_output_tasks_.find(view_id);
-    return found == rasterizer.denial_pending_output_tasks_.end()
+    auto found = rasterizer.larks_pending_output_tasks_.find(view_id);
+    return found == rasterizer.larks_pending_output_tasks_.end()
                ? nullptr
                : found->second.get();
   }
@@ -195,14 +195,14 @@ TEST(RasterizerTest, create) {
   EXPECT_TRUE(rasterizer != nullptr);
 }
 
-TEST(RasterizerTest, DenialRenderOutputsProjectOneSceneToNativeTargets) {
+TEST(RasterizerTest, LarksRenderOutputsProjectOneSceneToNativeTargets) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
   Rasterizer rasterizer(delegate);
 
   constexpr uint64_t kGeneration = 41;
-  const DenialRenderOutput right_output = {
+  const LarksRenderOutput right_output = {
       .render_view_id = -3,
       .configuration_generation = kGeneration,
       .source_physical_bounds = DlRect::MakeXYWH(200, 100, 800, 600),
@@ -211,7 +211,7 @@ TEST(RasterizerTest, DenialRenderOutputsProjectOneSceneToNativeTargets) {
       .source_to_target_transform =
           ProjectRect(DlRect::MakeXYWH(200, 100, 800, 600), DlISize(1200, 900)),
   };
-  const DenialRenderOutput left_output = {
+  const LarksRenderOutput left_output = {
       .render_view_id = -8,
       .configuration_generation = kGeneration,
       .source_physical_bounds = DlRect::MakeXYWH(0, 0, 200, 900),
@@ -219,7 +219,7 @@ TEST(RasterizerTest, DenialRenderOutputsProjectOneSceneToNativeTargets) {
       .scale_120 = 120,
       .source_to_target_transform = DlMatrix(),
   };
-  rasterizer.SetDenialRenderOutputs({right_output, left_output});
+  rasterizer.SetLarksRenderOutputs({right_output, left_output});
 
   EXPECT_EQ(RasterizerTestPeer::ConfigurationGeneration(rasterizer),
             kGeneration);
@@ -230,7 +230,7 @@ TEST(RasterizerTest, DenialRenderOutputsProjectOneSceneToNativeTargets) {
   EXPECT_EQ(RasterizerTestPeer::FindRenderOutput(rasterizer, -3)->target_size,
             right_output.target_size);
 
-  rasterizer.PrepareDenialRenderOutputs({-3, -8}, {});
+  rasterizer.PrepareLarksRenderOutputs({-3, -8}, {});
   auto source_root = std::make_shared<ContainerLayer>();
   auto tasks = SingleLayerTreeList(
       kImplicitViewId,
@@ -256,7 +256,7 @@ TEST(RasterizerTest, DenialRenderOutputsProjectOneSceneToNativeTargets) {
   EXPECT_EQ(*expanded[1]->dirty_texture_ids,
             (std::unordered_set<int64_t>{7, 11}));
 
-  const DenialRenderOutput expected_outputs[] = {left_output, right_output};
+  const LarksRenderOutput expected_outputs[] = {left_output, right_output};
   for (size_t index = 0; index < expanded.size(); index++) {
     const auto& task = expanded[index];
     const auto& expected = expected_outputs[index];
@@ -282,14 +282,14 @@ TEST(RasterizerTest, DenialRenderOutputsProjectOneSceneToNativeTargets) {
   }
 }
 
-TEST(RasterizerTest, DenialPresentationUpdateReusesRetainedSourceScene) {
+TEST(RasterizerTest, LarksPresentationUpdateReusesRetainedSourceScene) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
   Rasterizer rasterizer(delegate);
 
   constexpr uint64_t kGeneration = 42;
-  DenialRenderOutput output = {
+  LarksRenderOutput output = {
       .render_view_id = -5,
       .configuration_generation = kGeneration,
       .source_physical_bounds = DlRect::MakeWH(800, 600),
@@ -297,8 +297,8 @@ TEST(RasterizerTest, DenialPresentationUpdateReusesRetainedSourceScene) {
       .scale_120 = 120,
       .source_to_target_transform = DlMatrix(),
   };
-  rasterizer.SetDenialRenderOutputs({output});
-  rasterizer.PrepareDenialRenderOutputs({-5}, {});
+  rasterizer.SetLarksRenderOutputs({output});
+  rasterizer.PrepareLarksRenderOutputs({-5}, {});
   auto source_root = std::make_shared<ContainerLayer>();
   auto expanded = RasterizerTestPeer::ExpandRenderOutputs(
       rasterizer,
@@ -325,12 +325,12 @@ TEST(RasterizerTest, DenialPresentationUpdateReusesRetainedSourceScene) {
   EXPECT_EQ(source_clip->layers().front(), source_root);
 }
 
-TEST(RasterizerTest, DenialSyntheticRenderTasksAreNeverExpandedAgain) {
+TEST(RasterizerTest, LarksSyntheticRenderTasksAreNeverExpandedAgain) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
   Rasterizer rasterizer(delegate);
-  rasterizer.SetDenialRenderOutputs({{
+  rasterizer.SetLarksRenderOutputs({{
       .render_view_id = -1,
       .configuration_generation = 9,
       .source_physical_bounds = DlRect::MakeXYWH(0, 0, 800, 600),
@@ -352,7 +352,7 @@ TEST(RasterizerTest, DenialSyntheticRenderTasksAreNeverExpandedAgain) {
   EXPECT_TRUE(expanded.front()->is_reused_layer_tree);
 }
 
-TEST(RasterizerTest, DenialRenderOutputProjectionPreservesSceneDamage) {
+TEST(RasterizerTest, LarksRenderOutputProjectionPreservesSceneDamage) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
@@ -360,7 +360,7 @@ TEST(RasterizerTest, DenialRenderOutputProjectionPreservesSceneDamage) {
 
   constexpr int64_t kRenderViewId = -1;
   constexpr uint64_t kGeneration = 23;
-  rasterizer.SetDenialRenderOutputs({{
+  rasterizer.SetLarksRenderOutputs({{
       .render_view_id = kRenderViewId,
       .configuration_generation = kGeneration,
       .source_physical_bounds = DlRect::MakeWH(100, 100),
@@ -381,7 +381,7 @@ TEST(RasterizerTest, DenialRenderOutputProjectionPreservesSceneDamage) {
   first_root->Add(wallpaper);
   first_root->Add(std::make_shared<DisplayListLayer>(DlPoint(10, 10), cursor,
                                                      false, false));
-  rasterizer.PrepareDenialRenderOutputs({kRenderViewId}, {});
+  rasterizer.PrepareLarksRenderOutputs({kRenderViewId}, {});
   auto first = RasterizerTestPeer::ExpandRenderOutputs(
       rasterizer,
       SingleLayerTreeList(
@@ -399,7 +399,7 @@ TEST(RasterizerTest, DenialRenderOutputProjectionPreservesSceneDamage) {
   second_root->Add(wallpaper);
   second_root->Add(std::make_shared<DisplayListLayer>(DlPoint(30, 30), cursor,
                                                       false, false));
-  rasterizer.PrepareDenialRenderOutputs({kRenderViewId}, {});
+  rasterizer.PrepareLarksRenderOutputs({kRenderViewId}, {});
   auto second = RasterizerTestPeer::ExpandRenderOutputs(
       rasterizer,
       SingleLayerTreeList(
@@ -423,12 +423,12 @@ TEST(RasterizerTest, DenialRenderOutputProjectionPreservesSceneDamage) {
                                       DlIRect::MakeLTRB(60, 60, 80, 80)));
 }
 
-TEST(RasterizerTest, DenialRenderSelectionDefersOtherOutputs) {
+TEST(RasterizerTest, LarksRenderSelectionDefersOtherOutputs) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
   Rasterizer rasterizer(delegate);
-  rasterizer.SetDenialRenderOutputs({
+  rasterizer.SetLarksRenderOutputs({
       {
           .render_view_id = -2,
           .configuration_generation = 17,
@@ -448,7 +448,7 @@ TEST(RasterizerTest, DenialRenderSelectionDefersOtherOutputs) {
       },
   });
 
-  rasterizer.PrepareDenialRenderOutputs({-2}, {});
+  rasterizer.PrepareLarksRenderOutputs({-2}, {});
   auto source_root = std::make_shared<ContainerLayer>();
   auto tasks = SingleLayerTreeList(
       kImplicitViewId,
@@ -471,12 +471,12 @@ TEST(RasterizerTest, DenialRenderSelectionDefersOtherOutputs) {
   EXPECT_EQ(source_clip->layers().front(), source_root);
 }
 
-TEST(RasterizerTest, DenialSceneWithoutOutputRequestWaitsForOne) {
+TEST(RasterizerTest, LarksSceneWithoutOutputRequestWaitsForOne) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
   Rasterizer rasterizer(delegate);
-  rasterizer.SetDenialRenderOutputs({
+  rasterizer.SetLarksRenderOutputs({
       {
           .render_view_id = -2,
           .configuration_generation = 18,
@@ -496,7 +496,7 @@ TEST(RasterizerTest, DenialSceneWithoutOutputRequestWaitsForOne) {
       },
   });
 
-  // runApp's warm-up frame reaches the rasterizer without a Denial request.
+  // runApp's warm-up frame reaches the rasterizer without a Larks request.
   auto source_root = std::make_shared<ContainerLayer>();
   auto unrequested = RasterizerTestPeer::ExpandRenderOutputs(
       rasterizer,
@@ -521,12 +521,12 @@ TEST(RasterizerTest, DenialSceneWithoutOutputRequestWaitsForOne) {
   }
 }
 
-TEST(RasterizerTest, DenialRenderOutputReplacementDropsTheOldGeneration) {
+TEST(RasterizerTest, LarksRenderOutputReplacementDropsTheOldGeneration) {
   NiceMock<MockDelegate> delegate;
   Settings settings;
   ON_CALL(delegate, GetSettings()).WillByDefault(ReturnRef(settings));
   Rasterizer rasterizer(delegate);
-  rasterizer.SetDenialRenderOutputs({{
+  rasterizer.SetLarksRenderOutputs({{
       .render_view_id = -4,
       .configuration_generation = 11,
       .source_physical_bounds = DlRect::MakeXYWH(0, 0, 640, 480),
@@ -536,7 +536,7 @@ TEST(RasterizerTest, DenialRenderOutputReplacementDropsTheOldGeneration) {
   }});
   ASSERT_NE(RasterizerTestPeer::FindRenderOutput(rasterizer, -4), nullptr);
 
-  rasterizer.SetDenialRenderOutputs({{
+  rasterizer.SetLarksRenderOutputs({{
       .render_view_id = -9,
       .configuration_generation = 12,
       .source_physical_bounds = DlRect::MakeXYWH(0, 0, 1280, 720),

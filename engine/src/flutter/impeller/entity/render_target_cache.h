@@ -68,7 +68,7 @@ class RenderTargetCache : public RenderTargetAllocator {
   // visible for testing.
   size_t CachedTextureCount() const;
 
-  /// Denial: also keeps targets that went unused, for up to `idle_us` after
+  /// Larks: also keeps targets that went unused, for up to `idle_us` after
   /// their last use and within `budget_bytes` in all, the most recently used
   /// first. A surface that comes back soon, such as a shade pulled again,
   /// then reuses its targets instead of allocating them in its first frame.
@@ -85,7 +85,7 @@ class RenderTargetCache : public RenderTargetAllocator {
     // per-frame cache still owns all other targets exactly as before.
     size_t motion_retained_bytes = 0;
     int64_t motion_last_used_us = 0;
-    // Denial idle retention: when this target was last used.
+    // Larks idle retention: when this target was last used.
     int64_t last_used_us = 0;
   };
 
